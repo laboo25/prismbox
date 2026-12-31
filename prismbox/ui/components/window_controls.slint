@@ -1,0 +1,111 @@
+import { Tokens } from "../tokens.slint";
+
+component CaptionButton inherits Rectangle {
+    in property <string> glyph;
+    in property <bool> is-close: false;
+    callback clicked();
+
+    width: 46px;
+    height: Tokens.titlebar-height;
+    background: !touch.has-hover ? transparent
+        : is-close ? Tokens.close-hover
+        : Tokens.bg-hover;
+
+    animate background { duration: 120ms; easing: ease-out; }
+
+    Text {
+        text: root.glyph;
+        font-family: Tokens.font-body;
+        font-size: 13px;
+        font-weight: 500;
+        color: is-close && touch.has-hover ? Tokens.close-hover-fg : Tokens.text-primary;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component WindowControlBar inherits Rectangle {
+    in property <string> title: "PrismBox";
+    in property <string> version: "v0.4.0";
+    in property <bool> maximized: false;
+
+    callback minimize-clicked();
+    callback toggle-maximize-clicked();
+    callback close-clicked();
+    callback toggle-theme-clicked();
+
+    height: Tokens.titlebar-height;
+    background: Tokens.bg-surface;
+    border-width: 1px;
+    border-color: Tokens.border-hairline;
+
+    HorizontalLayout {
+        padding-left: Tokens.space-3;
+        spacing: Tokens.space-2;
+
+        // Window title & version
+        Text {
+            text: root.title;
+            font-family: Tokens.font-display;
+            font-size: Tokens.text-xs;
+            font-weight: 700;
+            color: Tokens.text-primary;
+            vertical-alignment: center;
+        }
+
+        Text {
+            text: root.version;
+            font-family: Tokens.font-mono;
+            font-size: 11px;
+            color: Tokens.text-muted;
+            vertical-alignment: center;
+        }
+
+        // Draggable spacer
+        Rectangle { horizontal-stretch: 1; }
+
+        // Theme switch button integrated in caption strip
+        Rectangle {
+            width: 58px;
+            height: Tokens.titlebar-height;
+            background: theme-touch.has-hover ? Tokens.bg-hover : transparent;
+            animate background { duration: 120ms; easing: ease-out; }
+
+            Text {
+                text: Tokens.dark-mode ? "Light" : "Dark";
+                font-family: Tokens.font-body;
+                font-size: 11px;
+                font-weight: 500;
+                color: Tokens.text-secondary;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            theme-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.toggle-theme-clicked(); }
+            }
+        }
+
+        CaptionButton {
+            glyph: "—";
+            clicked => { root.minimize-clicked(); }
+        }
+
+        CaptionButton {
+            glyph: root.maximized ? "❐" : "□";
+            clicked => { root.toggle-maximize-clicked(); }
+        }
+
+        CaptionButton {
+            glyph: "×";
+            is-close: true;
+            clicked => { root.close-clicked(); }
+        }
+    }
+}

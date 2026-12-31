@@ -1,0 +1,34 @@
+import { Tokens } from "../tokens.slint";
+
+export component NavItem inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 38px;
+    border-radius: Tokens.radius-sm;
+    background: active ? Tokens.bg-subtle
+        : (touch.has-hover ? Tokens.bg-hover : transparent);
+
+    animate background { duration: 140ms; easing: ease-out; }
+
+    HorizontalLayout {
+        padding-left: Tokens.space-3;
+        padding-right: Tokens.space-3;
+        alignment: start;
+
+        Text {
+            text: root.label;
+            font-family: Tokens.font-body;
+            font-size: Tokens.text-base;
+            font-weight: active ? 600 : 400;
+            color: active ? Tokens.text-primary : Tokens.text-secondary;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}

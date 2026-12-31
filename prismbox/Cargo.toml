@@ -1,0 +1,43 @@
+[package]
+name = "prismbox"
+version = "0.4.0"
+edition = "2021"
+authors = ["PrismBox Contributors"]
+license = "MIT"
+description = "Lightweight Windows multi-session sandbox browser for Facebook, Instagram, and X with yt-dlp, gallery-dl, and ffmpeg media downloading."
+build = "build.rs"
+
+[[bin]]
+name = "prismbox"
+path = "src/main.rs"
+
+[dependencies]
+slint = "1.9"
+tokio = { version = "1.42", features = ["rt-multi-thread", "macros", "process", "io-util", "sync", "fs", "time"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+uuid = { version = "1.11", features = ["v4", "serde"] }
+directories = "5.0"
+which = "7.0"
+chrono = { version = "0.4", features = ["serde"] }
+anyhow = "1.0"
+keyring = "3.6"
+
+[target.'cfg(windows)'.dependencies]
+# Free & open-source WebView2 bindings (Apache-2.0 / MIT) for sandboxed sessions.
+# Enable the `webview` feature when compiling against Windows WebView2 Runtime.
+wry = { version = "0.47", optional = true }
+
+[features]
+default = []
+webview = ["dep:wry"]
+
+[build-dependencies]
+slint-build = "1.9"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

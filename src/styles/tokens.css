@@ -1,0 +1,132 @@
+/* PrismBox Global Design Tokens — Light & Dark Modes
+ * Mirrors /prismbox/ui/tokens.slint so simulator and Rust+Slint app stay unified.
+ * 60% Neutral Canvas / 30% Structural Surfaces / 10% Accent
+ */
+
+:root {
+  /* Fonts (2+1 rule: Display + Body + Mono) */
+  --pb-font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --pb-font-body: "DM Sans", system-ui, -apple-system, sans-serif;
+  --pb-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Light Theme Surfaces */
+  --pb-bg-canvas: #f4f6f9;
+  --pb-bg-surface: #ffffff;
+  --pb-bg-subtle: #edf1f6;
+  --pb-bg-hover: #e3e8f0;
+
+  /* Light Theme Borders */
+  --pb-border-hairline: #d8e0ea;
+  --pb-border-strong: #bac6d6;
+
+  /* Light Theme Text */
+  --pb-text-primary: #111827;
+  --pb-text-secondary: #475569;
+  --pb-text-muted: #64748b;
+
+  /* Accent */
+  --pb-accent: #1d5bd6;
+  --pb-accent-hover: #1649af;
+  --pb-accent-soft: #e8effd;
+  --pb-accent-fg: #ffffff;
+
+  /* Semantic Status (always paired with text labels) */
+  --pb-status-success: #15803d;
+  --pb-status-success-soft: #dcfce7;
+  --pb-status-warning: #b45309;
+  --pb-status-warning-soft: #fef3c7;
+  --pb-status-danger: #b91c1c;
+  --pb-status-danger-soft: #fee2e2;
+  --pb-close-hover: #dc2626;
+  --pb-close-hover-fg: #ffffff;
+
+  /* Radii */
+  --pb-radius-sm: 6px;
+  --pb-radius-md: 8px;
+  --pb-radius-lg: 12px;
+
+  /* Layout */
+  --pb-sidebar-width: 232px;
+  --pb-topbar-height: 52px;
+  --pb-titlebar-height: 36px;
+
+  /* Motion */
+  --pb-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --pb-duration-fast: 150ms;
+}
+
+.dark {
+  /* Dark Theme Surfaces — crisp cool slate, delta <= 12% */
+  --pb-bg-canvas: #0b0f14;
+  --pb-bg-surface: #121821;
+  --pb-bg-subtle: #18212d;
+  --pb-bg-hover: #202b3a;
+
+  /* Dark Theme Borders */
+  --pb-border-hairline: #243040;
+  --pb-border-strong: #344459;
+
+  /* Dark Theme Text — slight optical boost */
+  --pb-text-primary: #eef2f7;
+  --pb-text-secondary: #a3b3c6;
+  --pb-text-muted: #76889e;
+
+  /* Accent */
+  --pb-accent: #4e8df5;
+  --pb-accent-hover: #6aa0f8;
+  --pb-accent-soft: #172742;
+  --pb-accent-fg: #08111f;
+
+  /* Semantic Status */
+  --pb-status-success: #34d399;
+  --pb-status-success-soft: #0e2c22;
+  --pb-status-warning: #fbbf24;
+  --pb-status-warning-soft: #33240c;
+  --pb-status-danger: #f87171;
+  --pb-status-danger-soft: #351618;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    font-family: var(--pb-font-body);
+    background-color: var(--pb-bg-canvas);
+    color: var(--pb-text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color var(--pb-duration-fast) var(--pb-ease-out),
+      color var(--pb-duration-fast) var(--pb-ease-out);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--pb-font-display);
+    text-wrap: balance;
+  }
+
+  .dark body {
+    letter-spacing: 0.008em;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

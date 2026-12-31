@@ -1,0 +1,44 @@
+import { Tokens } from "../tokens.slint";
+
+export component AppButton inherits Rectangle {
+    in property <string> label: "Action";
+    in property <bool> primary: false;
+    in property <bool> danger: false;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    height: Tokens.control-height;
+    min-width: 84px;
+    border-radius: Tokens.radius-sm;
+    border-width: primary || danger ? 0px : 1px;
+    border-color: Tokens.border-hairline;
+    background: !enabled ? Tokens.bg-subtle
+        : danger ? Tokens.status-danger
+        : primary ? (touch.pressed ? Tokens.accent-hover : Tokens.accent)
+        : (touch.has-hover ? Tokens.bg-hover : Tokens.bg-surface);
+
+    animate background { duration: 140ms; easing: ease-out; }
+
+    HorizontalLayout {
+        padding-left: Tokens.space-4;
+        padding-right: Tokens.space-4;
+        alignment: center;
+
+        Text {
+            text: root.label;
+            font-family: Tokens.font-body;
+            font-size: Tokens.text-sm;
+            font-weight: 600;
+            color: !enabled ? Tokens.text-muted
+                : (primary || danger) ? Tokens.accent-fg
+                : Tokens.text-primary;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}

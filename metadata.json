@@ -1,0 +1,6 @@
+{
+  "name": "PrismBox",
+  "description": "Lightweight Windows multi-session sandbox browser and best-quality media downloader built with Rust and Slint, with an interactive React simulator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
