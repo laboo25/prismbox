@@ -5,7 +5,6 @@ mod modules;
 mod registry;
 
 use anyhow::Result;
-use slint::winit_030::{winit, WinitWindowAccessor};
 use slint::{ComponentHandle, SharedString};
 use std::sync::{Arc, Mutex};
 
@@ -18,13 +17,34 @@ use crate::registry::version::{display_version, windows_release_artifact, APP_NA
 
 slint::include_modules!();
 
+#[cfg(windows)]
+fn start_win32_nc_action(window: &slint::Window, hit_test: usize) {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn ReleaseCapture() -> i32;
+        fn SendMessageW(hwnd: isize, msg: u32, wparam: usize, lparam: isize) -> isize;
+    }
+
+    const WM_NCLBUTTONDOWN: u32 = 0x00A1;
+
+    if let Ok(handle) = window.window_handle().window_handle() {
+        if let RawWindowHandle::Win32(win32) = handle.as_raw() {
+            let hwnd = win32.hwnd.get();
+            unsafe {
+                let _ = ReleaseCapture();
+                let _ = SendMessageW(hwnd, WM_NCLBUTTONDOWN, hit_test, 0);
+            }
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn start_win32_nc_action(_window: &slint::Window, _hit_test: usize) {}
+
 #[tokio::main]
 async fn main() -> Result<()> {
-    // Ensure winit backend is active so native OS drag_window / drag_resize_window work smoothly.
-    let _ = slint::BackendSelector::new()
-        .backend_name("winit".into())
-        .select();
-
     let config = Arc::new(Mutex::new(AppConfig::load()?));
     let store = Arc::new(Mutex::new(SessionStore::load()?));
 
@@ -77,7 +97,7 @@ async fn main() -> Result<()> {
         });
     }
 
-    // Native OS frameless window dragging (smooth 144Hz, Aero Snap, multi-monitor DPI safe)
+    // Native Win32 frameless window dragging (HTCAPTION = 2; supports Aero Snap & smooth DPI moves)
     {
         let weak = window.as_weak();
         window.on_start_window_drag(move || {
@@ -86,14 +106,12 @@ async fn main() -> Result<()> {
                     ui.window().set_maximized(false);
                     ui.set_is_maximized(false);
                 }
-                ui.window().with_winit_window(|win: &winit::window::Window| {
-                    let _ = win.drag_window();
-                });
+                start_win32_nc_action(ui.window(), 2);
             }
         });
     }
 
-    // Native OS frameless edge & corner resizing
+    // Native Win32 8-direction frameless resizing
     {
         let weak = window.as_weak();
         window.on_start_window_resize(move |dir_slug| {
@@ -101,20 +119,18 @@ async fn main() -> Result<()> {
                 if ui.window().is_maximized() {
                     return;
                 }
-                let dir = match dir_slug.as_str() {
-                    "w" => winit::window::ResizeDirection::West,
-                    "e" => winit::window::ResizeDirection::East,
-                    "s" => winit::window::ResizeDirection::South,
-                    "sw" => winit::window::ResizeDirection::SouthWest,
-                    "se" => winit::window::ResizeDirection::SouthEast,
-                    "n" => winit::window::ResizeDirection::North,
-                    "nw" => winit::window::ResizeDirection::NorthWest,
-                    "ne" => winit::window::ResizeDirection::NorthEast,
+                let hit_test: usize = match dir_slug.as_str() {
+                    "w" => 10,  // HTLEFT
+                    "e" => 11,  // HTRIGHT
+                    "n" => 12,  // HTTOP
+                    "nw" => 13, // HTTOPLEFT
+                    "ne" => 14, // HTTOPRIGHT
+                    "s" => 15,  // HTBOTTOM
+                    "sw" => 16, // HTBOTTOMLEFT
+                    "se" => 17, // HTBOTTOMRIGHT
                     _ => return,
                 };
-                ui.window().with_winit_window(|win: &winit::window::Window| {
-                    let _ = win.drag_resize_window(dir);
-                });
+                start_win32_nc_action(ui.window(), hit_test);
             }
         });
     }

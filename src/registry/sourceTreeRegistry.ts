@@ -64,15 +64,16 @@ jobs:
     path: 'prismbox/Cargo.toml',
     group: 'Rust Core',
     language: 'toml',
-    summary: 'Main desktop crate manifest (v0.7.3), Slint UI compiler with native winit window drag/resize, Tokio, keyring, and winresource.',
+    summary: 'Main desktop crate manifest (v0.7.4), Slint 1.9 UI compiler with stable raw-window-handle-06 for Win32 drag/resize, Tokio, keyring, and winresource.',
     snippet: `[package]
 name = "prismbox"
-version = "0.7.3"
+version = "0.7.4"
 edition = "2021"
 license = "MIT"
 
 [dependencies]
-slint = { version = "~1.9", features = ["unstable-winit-030"] }
+slint = { version = "1.9", features = ["raw-window-handle-06"] }
+raw-window-handle = "0.6"
 tokio = { version = "1.42", features = ["rt-multi-thread", "macros", "process", "io-util", "sync", "fs", "time"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
@@ -115,7 +116,7 @@ impl CredentialVault {
     summary: 'Single unified 42px top bar using 100% Remix Icon SVGs, transparent rounded app icon, and right-aligned caption controls.',
     snippet: `export component WindowControlBar inherits Rectangle {
     in property <string> title: "PrismBox";
-    in property <string> version: "v0.7.3";
+    in property <string> version: "v0.7.4";
     in property <int> active-route: 0;
     in property <string> active-tab: "instagram";
     in property <bool> maximized: false;
@@ -186,9 +187,9 @@ impl QueueManager {
     path: 'beta.md',
     group: 'CI & Roadmap',
     language: 'markdown',
-    summary: 'PrismBox v0.7.3 Beta milestone tracker covering 8-direction native resize, Remix Icons, and direct GitHub Releases.',
-    snippet: `# PrismBox Beta Roadmap (v0.7.3)
-- [x] Native OS frameless 8-direction resize & full-bar drag (winit)
+    summary: 'PrismBox v0.7.4 Beta milestone tracker covering native Win32 drag/resize, Remix Icons, and direct GitHub Releases.',
+    snippet: `# PrismBox Beta Roadmap (v0.7.4)
+- [x] Native Win32 8-direction resize & full-bar drag (raw-window-handle-06 + user32)
 - [x] Single unified 42px top bar with right-aligned controls & Remix Icon SVGs
 - [x] Direct GitHub Release CI workflow (unique tags, no artifacts)
 - [ ] Live WebView2 HWND embedding (--features webview)

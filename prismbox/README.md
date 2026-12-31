@@ -1,4 +1,4 @@
-# PrismBox v0.7.3
+# PrismBox v0.7.4
 
 Lightweight, free, and open-source Windows desktop app built with **Rust** and **Slint**. Browse **Facebook**, **Instagram**, and **X** inside isolated multi-session sandboxes, control the frameless window in both Light & Dark themes, and download media at top speed using parallel fragments with **yt-dlp**, **gallery-dl**, and **ffmpeg**.
 
@@ -53,5 +53,5 @@ cargo build --release --features webview
 
 ## Versioning
 
-Version format strictly follows `major-update.new-feature.fix-bug` (currently `0.7.3`, Beta).
+Version format strictly follows `major-update.new-feature.fix-bug` (currently `0.7.4`, Beta).
 GitHub Actions (`.github/workflows/release.yml`) compiles the release binary and publishes `PrismBox-v{version}-windows-x64.exe` directly to GitHub Releases with unique tags automatically when a build succeeds.
