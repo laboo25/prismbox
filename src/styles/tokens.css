@@ -47,8 +47,8 @@
 
   /* Layout */
   --pb-sidebar-width: 232px;
-  --pb-topbar-height: 52px;
-  --pb-titlebar-height: 36px;
+  --pb-topbar-height: 42px;
+  --pb-titlebar-height: 42px;
 
   /* Motion */
   --pb-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -56,34 +56,36 @@
 }
 
 .dark {
-  /* Dark Theme Surfaces — crisp cool slate, delta <= 12% */
-  --pb-bg-canvas: #0b0f14;
-  --pb-bg-surface: #121821;
-  --pb-bg-subtle: #18212d;
-  --pb-bg-hover: #202b3a;
+  /* Dark Theme Surfaces — pure neutral grey (no bluish tint) */
+  --pb-bg-canvas: #121212;
+  --pb-bg-surface: #1c1c1c;
+  --pb-bg-subtle: #262626;
+  --pb-bg-hover: #303030;
 
   /* Dark Theme Borders */
-  --pb-border-hairline: #243040;
-  --pb-border-strong: #344459;
+  --pb-border-hairline: #333333;
+  --pb-border-strong: #474747;
 
-  /* Dark Theme Text — slight optical boost */
-  --pb-text-primary: #eef2f7;
-  --pb-text-secondary: #a3b3c6;
-  --pb-text-muted: #76889e;
+  /* Dark Theme Text — neutral light greys */
+  --pb-text-primary: #f2f2f2;
+  --pb-text-secondary: #b5b5b5;
+  --pb-text-muted: #8a8a8a;
 
-  /* Accent */
-  --pb-accent: #4e8df5;
-  --pb-accent-hover: #6aa0f8;
-  --pb-accent-soft: #172742;
-  --pb-accent-fg: #08111f;
+  /* Accent (high-contrast crisp neutral blue only on active primary buttons) */
+  --pb-accent: #3b82f6;
+  --pb-accent-hover: #60a5fa;
+  --pb-accent-soft: #2a2a2a;
+  --pb-accent-fg: #ffffff;
 
   /* Semantic Status */
-  --pb-status-success: #34d399;
-  --pb-status-success-soft: #0e2c22;
+  --pb-status-success: #4ade80;
+  --pb-status-success-soft: #1f2b22;
   --pb-status-warning: #fbbf24;
-  --pb-status-warning-soft: #33240c;
+  --pb-status-warning-soft: #2c261a;
   --pb-status-danger: #f87171;
-  --pb-status-danger-soft: #351618;
+  --pb-status-danger-soft: #2e1e1e;
+  --pb-close-hover: #dc2626;
+  --pb-close-hover-fg: #ffffff;
 }
 
 @layer base {
@@ -117,6 +119,15 @@
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 
   @media (prefers-reduced-motion: reduce) {

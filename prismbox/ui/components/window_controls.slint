@@ -1,11 +1,54 @@
 import { Tokens } from "../tokens.slint";
 
+component BarButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    in property <bool> accent-active: false;
+    in property <length> min-btn-width: 30px;
+    callback clicked();
+
+    height: 28px;
+    min-width: root.min-btn-width;
+    border-radius: Tokens.radius-sm;
+    border-width: root.active && !root.accent-active ? 1px : 0px;
+    border-color: Tokens.border-hairline;
+    background: root.active && root.accent-active ? Tokens.accent
+        : root.active ? Tokens.bg-canvas
+        : touch.has-hover ? Tokens.bg-hover
+        : transparent;
+
+    animate background { duration: 120ms; easing: ease-out; }
+
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        alignment: center;
+
+        Text {
+            text: root.label;
+            font-family: Tokens.font-body;
+            font-size: Tokens.text-xs;
+            font-weight: root.active ? 600 : 500;
+            color: root.active && root.accent-active ? Tokens.accent-fg
+                : root.active ? Tokens.text-primary
+                : Tokens.text-secondary;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
 component CaptionButton inherits Rectangle {
     in property <string> glyph;
     in property <bool> is-close: false;
     callback clicked();
 
-    width: 46px;
+    width: 42px;
     height: Tokens.titlebar-height;
     background: !touch.has-hover ? transparent
         : is-close ? Tokens.close-hover
@@ -29,15 +72,26 @@ component CaptionButton inherits Rectangle {
     }
 }
 
+// Single Unified 42px Top Bar:
+// App icon + Home | Site Tabs (IG, FB, X, +) | Draggable Spacer | Download, Settings, Theme | Window Controls
 export component WindowControlBar inherits Rectangle {
     in property <string> title: "PrismBox";
-    in property <string> version: "v0.4.0";
+    in property <string> version: "v0.7.0";
+    in property <int> active-route: 0; // 0=Home, 1=Browser, 2=Downloader, 3=Settings
+    in property <string> active-tab: "instagram";
+    in property <int> concurrent-fragments: 8;
     in property <bool> maximized: false;
 
+    callback select-home();
+    callback select-tab(string);
+    callback add-session();
+    callback open-downloader();
+    callback open-settings();
     callback minimize-clicked();
     callback toggle-maximize-clicked();
     callback close-clicked();
     callback toggle-theme-clicked();
+    callback drag-move(length, length);
 
     height: Tokens.titlebar-height;
     background: Tokens.bg-surface;
@@ -45,51 +99,122 @@ export component WindowControlBar inherits Rectangle {
     border-color: Tokens.border-hairline;
 
     HorizontalLayout {
-        padding-left: Tokens.space-3;
-        spacing: Tokens.space-2;
+        padding-left: Tokens.space-2;
+        spacing: Tokens.space-1;
+        alignment: start;
 
-        // Window title & version
-        Text {
-            text: root.title;
-            font-family: Tokens.font-display;
-            font-size: Tokens.text-xs;
-            font-weight: 700;
-            color: Tokens.text-primary;
-            vertical-alignment: center;
-        }
-
-        Text {
-            text: root.version;
-            font-family: Tokens.font-mono;
-            font-size: 11px;
-            color: Tokens.text-muted;
-            vertical-alignment: center;
-        }
-
-        // Draggable spacer
-        Rectangle { horizontal-stretch: 1; }
-
-        // Theme switch button integrated in caption strip
+        // App Icon + Home Trigger
         Rectangle {
-            width: 58px;
-            height: Tokens.titlebar-height;
-            background: theme-touch.has-hover ? Tokens.bg-hover : transparent;
-            animate background { duration: 120ms; easing: ease-out; }
+            height: 28px;
+            width: 34px;
+            y: (Tokens.titlebar-height - 28px) / 2;
+            border-radius: Tokens.radius-sm;
+            background: root.active-route == 0 ? Tokens.bg-subtle
+                : home-touch.has-hover ? Tokens.bg-hover
+                : transparent;
 
-            Text {
-                text: Tokens.dark-mode ? "Light" : "Dark";
-                font-family: Tokens.font-body;
-                font-size: 11px;
-                font-weight: 500;
-                color: Tokens.text-secondary;
-                horizontal-alignment: center;
-                vertical-alignment: center;
+            Image {
+                source: @image-url("../../assets/prismbox-icon.png");
+                width: 18px;
+                height: 18px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                image-fit: contain;
             }
 
-            theme-touch := TouchArea {
+            home-touch := TouchArea {
                 mouse-cursor: pointer;
-                clicked => { root.toggle-theme-clicked(); }
+                clicked => { root.select-home(); }
             }
+        }
+
+        // Subtle Divider
+        Rectangle {
+            width: 1px;
+            height: 16px;
+            y: (Tokens.titlebar-height - 16px) / 2;
+            background: Tokens.border-hairline;
+        }
+
+        // Site / Sandbox Tabs (directly inside the single top bar)
+        BarButton {
+            y: (Tokens.titlebar-height - 28px) / 2;
+            label: "IG";
+            active: root.active-route == 1 && root.active-tab == "instagram";
+            clicked => { root.select-tab("instagram"); }
+        }
+        BarButton {
+            y: (Tokens.titlebar-height - 28px) / 2;
+            label: "FB";
+            active: root.active-route == 1 && root.active-tab == "facebook";
+            clicked => { root.select-tab("facebook"); }
+        }
+        BarButton {
+            y: (Tokens.titlebar-height - 28px) / 2;
+            label: "X";
+            active: root.active-route == 1 && root.active-tab == "x";
+            clicked => { root.select-tab("x"); }
+        }
+        BarButton {
+            y: (Tokens.titlebar-height - 28px) / 2;
+            label: "+";
+            min-btn-width: 28px;
+            clicked => { root.add-session(); }
+        }
+
+        // Draggable Spacer — drag to move window, double-click to maximize/restore
+        Rectangle {
+            horizontal-stretch: 1;
+            drag-area := TouchArea {
+                property <length> start-x;
+                property <length> start-y;
+                mouse-cursor: root.maximized ? default : move;
+
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                        self.start-x = self.mouse-x;
+                        self.start-y = self.mouse-y;
+                    }
+                }
+
+                moved => {
+                    if (self.pressed && !root.maximized) {
+                        root.drag-move(self.mouse-x - self.start-x, self.mouse-y - self.start-y);
+                    }
+                }
+
+                double-clicked => {
+                    root.toggle-maximize-clicked();
+                }
+            }
+        }
+
+        // Right Action Controls: Download, Settings, Theme
+        BarButton {
+            y: (Tokens.titlebar-height - 28px) / 2;
+            label: "DL";
+            active: root.active-route == 2;
+            accent-active: true;
+            clicked => { root.open-downloader(); }
+        }
+        BarButton {
+            y: (Tokens.titlebar-height - 28px) / 2;
+            label: "Settings";
+            active: root.active-route == 3;
+            clicked => { root.open-settings(); }
+        }
+        BarButton {
+            y: (Tokens.titlebar-height - 28px) / 2;
+            label: Tokens.dark-mode ? "Light" : "Dark";
+            clicked => { root.toggle-theme-clicked(); }
+        }
+
+        // Subtle Divider before Window Caption Controls
+        Rectangle {
+            width: 1px;
+            height: 16px;
+            y: (Tokens.titlebar-height - 16px) / 2;
+            background: Tokens.border-hairline;
         }
 
         CaptionButton {

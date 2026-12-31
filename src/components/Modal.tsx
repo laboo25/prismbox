@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { X } from 'lucide-react';
+import { RiCloseLine } from '@remixicon/react';
 
 export interface ModalProps {
   open: boolean;
@@ -46,7 +46,7 @@ export function Modal({ open, title, description, onClose, children }: ModalProp
             aria-label="Close dialog"
             className="p-1.5 rounded-[var(--pb-radius-sm)] text-[var(--pb-text-muted)] hover:text-[var(--pb-text-primary)] hover:bg-[var(--pb-bg-hover)] transition-colors cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <RiCloseLine className="w-4 h-4" />
           </button>
         </div>
         {children}

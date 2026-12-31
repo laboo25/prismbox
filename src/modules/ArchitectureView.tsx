@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { RiCheckLine, RiFileCopyLine } from '@remixicon/react';
 import { Button } from '../components/Button';
 import { SectionHeader } from '../components/SectionHeader';
 import { SegmentedControl } from '../components/SegmentedControl';
@@ -120,9 +120,9 @@ export function ArchitectureView({ onCopy }: ArchitectureViewProps) {
             </span>
             <Button size="sm" variant="ghost" onClick={handleCopy}>
               {copied ? (
-                <Check className="w-3.5 h-3.5 text-[var(--pb-status-success)]" />
+                <RiCheckLine className="w-3.5 h-3.5 text-[var(--pb-status-success)]" />
               ) : (
-                <Copy className="w-3.5 h-3.5" />
+                <RiFileCopyLine className="w-3.5 h-3.5" />
               )}
               <span>{copied ? 'Copied' : 'Copy'}</span>
             </Button>

@@ -1,17 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft,
-  ArrowRight,
-  Download,
-  ExternalLink,
-  Plus,
-  RotateCw,
-  Shield,
-  Volume2,
-  VolumeX,
-} from 'lucide-react';
+  RiArrowLeftLine,
+  RiArrowRightLine,
+  RiDownload2Line,
+  RiExternalLinkLine,
+  RiRefreshLine,
+  RiShieldCheckLine,
+  RiVolumeMuteLine,
+  RiVolumeUpLine,
+} from '@remixicon/react';
 import { Button } from '../components/Button';
-import { PlatformGlyph } from '../components/PlatformGlyph';
 import { SIMULATED_FEED } from '../data/feedSeed';
 import { PLATFORM_REGISTRY } from '../registry/platformRegistry';
 import {
@@ -25,8 +23,6 @@ import {
 export interface BrowserSimulatorViewProps {
   sessions: SandboxSession[];
   activeSessionId: string;
-  onSelectSession: (id: string) => void;
-  onOpenNewSession: () => void;
   onToggleMute: (id: string) => void;
   onToggleSuspend: (id: string) => void;
   onUpdateUrl: (id: string, url: string) => void;
@@ -37,8 +33,6 @@ export interface BrowserSimulatorViewProps {
 export function BrowserSimulatorView({
   sessions,
   activeSessionId,
-  onSelectSession,
-  onOpenNewSession,
   onToggleMute,
   onToggleSuspend,
   onUpdateUrl,
@@ -66,11 +60,6 @@ export function BrowserSimulatorView({
     return exact.length > 0 ? exact : SIMULATED_FEED;
   }, [activeSession.platform]);
 
-  const handleSelectTab = (s: SandboxSession) => {
-    onSelectSession(s.id);
-    setUrlDraft(s.currentUrl);
-  };
-
   const handleNavigate = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = displayUrl.trim();
@@ -89,41 +78,8 @@ export function BrowserSimulatorView({
 
   return (
     <div className="flex flex-col gap-5 h-full">
-      {/* Simulated Windows Frame Container */}
+      {/* Simulated Windows Content Frame (Site tabs now live in the single UnifiedTopBar) */}
       <div className="rounded-[var(--pb-radius-lg)] border border-[var(--pb-border-hairline)] bg-[var(--pb-bg-surface)] overflow-hidden flex flex-col">
-        {/* Session Tab Bar */}
-        <div className="flex items-center gap-1 px-2 pt-2 bg-[var(--pb-bg-subtle)] border-b border-[var(--pb-border-hairline)] overflow-x-auto">
-          {sessions.map((s) => {
-            const isActive = s.id === activeSession.id;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => handleSelectTab(s)}
-                className={`group flex items-center gap-2 h-9 px-3 rounded-t-[var(--pb-radius-sm)] text-xs font-medium whitespace-nowrap shrink-0 border-x border-t transition-colors duration-150 cursor-pointer ${
-                  isActive
-                    ? 'bg-[var(--pb-bg-surface)] text-[var(--pb-text-primary)] border-[var(--pb-border-hairline)] -mb-px pb-px'
-                    : 'bg-transparent border-transparent text-[var(--pb-text-secondary)] hover:text-[var(--pb-text-primary)] hover:bg-[var(--pb-bg-hover)]'
-                }`}
-              >
-                <PlatformGlyph platform={s.platform} className="w-3.5 h-3.5 shrink-0" />
-                <span className="max-w-[140px] truncate">{s.label}</span>
-                {s.state === SessionState.Suspended && (
-                  <span className="text-[11px] text-[var(--pb-text-muted)]">· Idle</span>
-                )}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={onOpenNewSession}
-            aria-label="Add sandbox session tab"
-            className="flex items-center justify-center w-8 h-8 mb-1 rounded-[var(--pb-radius-sm)] text-[var(--pb-text-secondary)] hover:text-[var(--pb-text-primary)] hover:bg-[var(--pb-bg-hover)] shrink-0 cursor-pointer transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-          </button>
-        </div>
-
         {/* Navigation & Address Bar */}
         <div className="flex flex-wrap md:flex-nowrap items-center gap-2 px-3 py-2.5 border-b border-[var(--pb-border-hairline)] bg-[var(--pb-bg-surface)]">
           <div className="flex items-center gap-1 shrink-0">
@@ -133,7 +89,7 @@ export function BrowserSimulatorView({
               aria-label="Back to platform home"
               className="p-1.5 rounded-[var(--pb-radius-sm)] text-[var(--pb-text-secondary)] hover:text-[var(--pb-text-primary)] hover:bg-[var(--pb-bg-hover)] cursor-pointer transition-colors"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <RiArrowLeftLine className="w-4 h-4" />
             </button>
             <button
               type="button"
@@ -141,7 +97,7 @@ export function BrowserSimulatorView({
               aria-label="Forward"
               className="p-1.5 rounded-[var(--pb-radius-sm)] text-[var(--pb-text-secondary)] hover:text-[var(--pb-text-primary)] hover:bg-[var(--pb-bg-hover)] cursor-pointer transition-colors"
             >
-              <ArrowRight className="w-4 h-4" />
+              <RiArrowRightLine className="w-4 h-4" />
             </button>
             <button
               type="button"
@@ -149,13 +105,13 @@ export function BrowserSimulatorView({
               aria-label="Reload sandbox page"
               className="p-1.5 rounded-[var(--pb-radius-sm)] text-[var(--pb-text-secondary)] hover:text-[var(--pb-text-primary)] hover:bg-[var(--pb-bg-hover)] cursor-pointer transition-colors"
             >
-              <RotateCw className={`w-4 h-4 ${reloadSpin ? 'animate-spin' : ''}`} />
+              <RiRefreshLine className={`w-4 h-4 ${reloadSpin ? 'animate-spin' : ''}`} />
             </button>
           </div>
 
           <form onSubmit={handleNavigate} className="flex-1 min-w-[200px] flex items-center">
             <div className="flex items-center w-full h-9 px-3 rounded-[var(--pb-radius-sm)] bg-[var(--pb-bg-subtle)] border border-transparent focus-within:border-[var(--pb-accent)] focus-within:bg-[var(--pb-bg-surface)] transition-colors">
-              <Shield className="w-3.5 h-3.5 text-[var(--pb-status-success)] shrink-0 mr-2" />
+              <RiShieldCheckLine className="w-3.5 h-3.5 text-[var(--pb-status-success)] shrink-0 mr-2" />
               <input
                 type="text"
                 value={urlDraft}
@@ -174,9 +130,9 @@ export function BrowserSimulatorView({
               aria-label={activeSession.muteAudio ? 'Unmute session' : 'Mute session'}
             >
               {activeSession.muteAudio ? (
-                <VolumeX className="w-4 h-4" />
+                <RiVolumeMuteLine className="w-4 h-4" />
               ) : (
-                <Volume2 className="w-4 h-4" />
+                <RiVolumeUpLine className="w-4 h-4" />
               )}
               <span className="hidden sm:inline">{activeSession.muteAudio ? 'Muted' : 'Audio On'}</span>
             </Button>
@@ -191,7 +147,7 @@ export function BrowserSimulatorView({
                 )
               }
             >
-              <Download className="w-3.5 h-3.5" />
+              <RiDownload2Line className="w-3.5 h-3.5" />
               <span>Grab Best</span>
             </Button>
           </div>
@@ -298,14 +254,14 @@ export function BrowserSimulatorView({
                             }}
                             aria-label="Open post link in address bar"
                           >
-                            <ExternalLink className="w-3.5 h-3.5" />
+                            <RiExternalLinkLine className="w-3.5 h-3.5" />
                           </Button>
                           <Button
                             size="sm"
                             variant="secondary"
                             onClick={() => onDownloadMedia(post, activeSession.id)}
                           >
-                            <Download className="w-3.5 h-3.5" />
+                            <RiDownload2Line className="w-3.5 h-3.5" />
                             <span>Save Best</span>
                           </Button>
                         </div>

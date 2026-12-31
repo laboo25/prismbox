@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react';
 import {
-  Check,
-  Copy,
-  Download,
-  Pause,
-  Play,
-  RotateCcw,
-  Trash2,
-  X,
-  Zap,
-} from 'lucide-react';
+  RiCheckLine,
+  RiCloseLine,
+  RiDeleteBinLine,
+  RiDownload2Line,
+  RiFileCopyLine,
+  RiFlashlightLine,
+  RiPauseLine,
+  RiPlayLine,
+  RiRestartLine,
+} from '@remixicon/react';
 import { Button } from '../components/Button';
 import { InputField } from '../components/InputField';
 import { PlatformGlyph } from '../components/PlatformGlyph';
@@ -185,7 +185,7 @@ export function DownloaderView({
       <div className="flex flex-wrap items-center justify-between gap-4 py-3.5 border-y border-[var(--pb-border-hairline)]">
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-2">
-            <Zap className="w-4 h-4 text-[var(--pb-accent)] shrink-0" />
+            <RiFlashlightLine className="w-4 h-4 text-[var(--pb-accent)] shrink-0" />
             <span className="text-xs font-medium text-[var(--pb-text-secondary)]">
               Threads per download:
             </span>
@@ -242,7 +242,7 @@ export function DownloaderView({
               />
             </div>
             <Button type="submit" variant="primary" className="w-full sm:w-auto h-9">
-              <Download className="w-4 h-4" />
+              <RiDownload2Line className="w-4 h-4" />
               <span>Download Fast</span>
             </Button>
           </div>
@@ -267,7 +267,7 @@ export function DownloaderView({
                 {batchCount} valid URL{batchCount === 1 ? '' : 's'} detected
               </span>
               <Button type="submit" variant="primary" disabled={batchCount === 0}>
-                <Download className="w-4 h-4" />
+                <RiDownload2Line className="w-4 h-4" />
                 <span>Queue All ({batchCount})</span>
               </Button>
             </div>
@@ -359,9 +359,9 @@ export function DownloaderView({
               onClick={() => handleCopyWithState(previewCommand, 'preview', 'CLI command')}
             >
               {copiedId === 'preview' ? (
-                <Check className="w-3.5 h-3.5 text-[var(--pb-status-success)]" />
+                <RiCheckLine className="w-3.5 h-3.5 text-[var(--pb-status-success)]" />
               ) : (
-                <Copy className="w-3.5 h-3.5" />
+                <RiFileCopyLine className="w-3.5 h-3.5" />
               )}
               <span>{copiedId === 'preview' ? 'Copied' : 'Copy Command'}</span>
             </Button>
@@ -478,9 +478,9 @@ export function DownloaderView({
                       aria-label="Copy CLI command"
                     >
                       {copiedId === job.id ? (
-                        <Check className="w-3.5 h-3.5 text-[var(--pb-status-success)]" />
+                        <RiCheckLine className="w-3.5 h-3.5 text-[var(--pb-status-success)]" />
                       ) : (
-                        <Copy className="w-3.5 h-3.5" />
+                        <RiFileCopyLine className="w-3.5 h-3.5" />
                       )}
                     </Button>
 
@@ -492,7 +492,7 @@ export function DownloaderView({
                           onClick={() => onPause(job.id)}
                           aria-label="Pause download"
                         >
-                          <Pause className="w-3.5 h-3.5" />
+                          <RiPauseLine className="w-3.5 h-3.5" />
                         </Button>
                         <Button
                           size="sm"
@@ -500,7 +500,7 @@ export function DownloaderView({
                           onClick={() => onCancel(job.id)}
                           aria-label="Cancel download"
                         >
-                          <X className="w-3.5 h-3.5" />
+                          <RiCloseLine className="w-3.5 h-3.5" />
                         </Button>
                       </>
                     )}
@@ -512,7 +512,7 @@ export function DownloaderView({
                         onClick={() => onResume(job.id)}
                         aria-label="Resume download"
                       >
-                        <Play className="w-3.5 h-3.5" />
+                        <RiPlayLine className="w-3.5 h-3.5" />
                       </Button>
                     )}
 
@@ -523,7 +523,7 @@ export function DownloaderView({
                         onClick={() => onRetry(job.id)}
                         aria-label="Retry download"
                       >
-                        <RotateCcw className="w-3.5 h-3.5" />
+                        <RiRestartLine className="w-3.5 h-3.5" />
                       </Button>
                     )}
 
@@ -533,7 +533,7 @@ export function DownloaderView({
                       onClick={() => onRemove(job.id)}
                       aria-label="Remove job"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <RiDeleteBinLine className="w-3.5 h-3.5" />
                     </Button>
                   </div>
                 </div>

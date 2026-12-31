@@ -1,4 +1,9 @@
-import { CheckCircle2, Download, RefreshCw, RotateCcw } from 'lucide-react';
+import {
+  RiCheckboxCircleLine,
+  RiDownload2Line,
+  RiRefreshLine,
+  RiRestartLine,
+} from '@remixicon/react';
 import { AppIcon } from '../components/AppIcon';
 import { Button } from '../components/Button';
 import { InputField } from '../components/InputField';
@@ -51,13 +56,13 @@ export function SettingsView({
             download="prismbox-icon.svg"
             className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[var(--pb-radius-sm)] border border-[var(--pb-border-hairline)] bg-[var(--pb-bg-surface)] hover:bg-[var(--pb-bg-hover)] text-xs font-medium text-[var(--pb-text-primary)] transition-colors whitespace-nowrap"
           >
-            <Download className="w-3.5 h-3.5" />
+            <RiDownload2Line className="w-3.5 h-3.5" />
             <span>Download SVG</span>
           </a>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="rounded-[var(--pb-radius-md)] border border-[var(--pb-border-hairline)] bg-[#0E131B] p-4 flex flex-col items-center justify-center gap-2">
+          <div className="rounded-[var(--pb-radius-md)] border border-[var(--pb-border-hairline)] bg-[#1C1C1C] p-4 flex flex-col items-center justify-center gap-2">
             <img
               src="/src/assets/images/prismbox_app_icon_2027_1798741182346.jpg"
               alt="PrismBox 2027 minimal flat desktop app icon"
@@ -67,17 +72,17 @@ export function SettingsView({
                 e.currentTarget.style.display = 'none';
               }}
             />
-            <span className="text-xs text-slate-400">Rendered Concept</span>
+            <span className="text-xs text-neutral-400">Rendered Concept</span>
           </div>
 
           <div className="rounded-[var(--pb-radius-md)] border border-[var(--pb-border-hairline)] bg-[#F4F6F9] p-4 flex flex-col items-center justify-center gap-2">
             <AppIcon size={64} />
-            <span className="text-xs text-slate-600">Vector · Light Surface</span>
+            <span className="text-xs text-neutral-600">Vector · Light Surface</span>
           </div>
 
-          <div className="rounded-[var(--pb-radius-md)] border border-[var(--pb-border-hairline)] bg-[#0B0F14] p-4 flex flex-col items-center justify-center gap-2">
+          <div className="rounded-[var(--pb-radius-md)] border border-[var(--pb-border-hairline)] bg-[#121212] p-4 flex flex-col items-center justify-center gap-2">
             <AppIcon size={64} />
-            <span className="text-xs text-slate-400">Vector · Dark Surface</span>
+            <span className="text-xs text-neutral-400">Vector · Dark Surface</span>
           </div>
         </div>
       </section>
@@ -163,7 +168,7 @@ export function SettingsView({
             </p>
           </div>
           <Button size="sm" variant="secondary" onClick={onProbeTools}>
-            <RefreshCw className="w-3.5 h-3.5" />
+            <RiRefreshLine className="w-3.5 h-3.5" />
             <span>Re-check PATH</span>
           </Button>
         </div>
@@ -215,7 +220,7 @@ export function SettingsView({
         <div className="flex flex-col divide-y divide-[var(--pb-border-hairline)] rounded-[var(--pb-radius-md)] border border-[var(--pb-border-hairline)] bg-[var(--pb-bg-surface)]">
           {ALPHA_PHASES.map((phase) => (
             <div key={phase.id} className="p-3.5 flex items-start gap-3">
-              <CheckCircle2 className="w-4 h-4 text-[var(--pb-status-success)] shrink-0 mt-0.5" />
+              <RiCheckboxCircleLine className="w-4 h-4 text-[var(--pb-status-success)] shrink-0 mt-0.5" />
               <div>
                 <div className="text-sm font-medium text-[var(--pb-text-primary)]">
                   {phase.label}
@@ -244,7 +249,7 @@ export function SettingsView({
           </p>
         </div>
         <Button variant="secondary" onClick={onResetAll}>
-          <RotateCcw className="w-3.5 h-3.5" />
+          <RiRestartLine className="w-3.5 h-3.5" />
           <span>Reset Defaults</span>
         </Button>
       </section>

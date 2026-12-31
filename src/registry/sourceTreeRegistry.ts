@@ -64,10 +64,10 @@ jobs:
     path: 'prismbox/Cargo.toml',
     group: 'Rust Core',
     language: 'toml',
-    summary: 'Main desktop crate manifest (v0.4.0), Slint UI compiler, Tokio async runtime, and OS keyring vault.',
+    summary: 'Main desktop crate manifest (v0.7.0), Slint UI compiler, Tokio async runtime, OS keyring, and winresource icon embed.',
     snippet: `[package]
 name = "prismbox"
-version = "0.4.0"
+version = "0.7.0"
 edition = "2021"
 license = "MIT"
 
@@ -79,7 +79,10 @@ serde_json = "1.0"
 uuid = { version = "1.11", features = ["v4", "serde"] }
 directories = "5.0"
 which = "7.0"
-keyring = "3.6"`,
+keyring = "3.6"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"`,
   },
   {
     path: 'prismbox/src/modules/credential_vault.rs',
@@ -109,11 +112,18 @@ impl CredentialVault {
     path: 'prismbox/ui/components/window_controls.slint',
     group: 'Slint UI',
     language: 'slint',
-    summary: 'Frameless custom Minimize, Maximize/Restore, Close bar adapting to Light & Dark global tokens.',
+    summary: 'Single unified 42px top bar with app icon, Home, site tabs (IG/FB/X/+), Download, Settings, theme toggle, and window controls.',
     snippet: `export component WindowControlBar inherits Rectangle {
     in property <string> title: "PrismBox";
-    in property <string> version: "v0.3.0";
+    in property <string> version: "v0.7.0";
+    in property <int> active-route: 0;
+    in property <string> active-tab: "instagram";
     in property <bool> maximized: false;
+    callback select-home();
+    callback select-tab(string);
+    callback add-session();
+    callback open-downloader();
+    callback open-settings();
     callback minimize-clicked();
     callback toggle-maximize-clicked();
     callback close-clicked();
@@ -162,22 +172,23 @@ impl QueueManager {
     path: 'prismbox/ui/tokens.slint',
     group: 'Slint UI',
     language: 'slint',
-    summary: 'Centralized global Slint tokens including Light/Dark palettes and window caption hover colors.',
+    summary: 'Centralized global Slint tokens with neutral grey Dark mode (no bluish tint) and window caption colors.',
     snippet: `export global Tokens {
     in-out property <bool> dark-mode: false;
-    out property <color> bg-canvas: dark-mode ? #0B0F14 : #F5F7FA;
-    out property <color> bg-surface: dark-mode ? #121821 : #FFFFFF;
+    out property <color> bg-canvas: dark-mode ? #121212 : #F5F7FA;
+    out property <color> bg-surface: dark-mode ? #1C1C1C : #FFFFFF;
+    out property <color> bg-subtle: dark-mode ? #262626 : #EDF1F6;
     out property <color> close-hover: #DC2626;
-    out property <length> titlebar-height: 36px;
+    out property <length> titlebar-height: 42px;
 }`,
   },
   {
     path: 'beta.md',
     group: 'CI & Roadmap',
     language: 'markdown',
-    summary: 'PrismBox v0.2.0 Beta milestone tracker covering custom window bar, turbo queue, and direct GitHub Releases.',
-    snippet: `# PrismBox Beta Roadmap (v0.2.0)
-- [x] Custom frameless window control bar (Light & Dark themes)
+    summary: 'PrismBox v0.7.0 Beta milestone tracker covering single unified top bar, turbo queue, and direct GitHub Releases.',
+    snippet: `# PrismBox Beta Roadmap (v0.7.0)
+- [x] Single unified 42px top bar (site tabs, Download, Settings, theme, window controls)
 - [x] Superfast multi-fragment download manager (aria2c + faststart)
 - [x] Direct GitHub Release CI workflow (unique tags, no artifacts)
 - [ ] Live WebView2 HWND embedding (--features webview)

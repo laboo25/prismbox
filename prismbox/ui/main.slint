@@ -1,13 +1,13 @@
 import { Tokens } from "tokens.slint";
-import { AppButton } from "components/button.slint";
 import { ToolRow } from "components/tool_row.slint";
 import { WindowControlBar } from "components/window_controls.slint";
 
 export component MainWindow inherits Window {
     in-out property <string> app-title: "PrismBox";
-    in-out property <string> app-version: "v0.4.0";
-    in-out property <string> release-artifact: "PrismBox-v0.4.0-windows-x64.exe";
+    in-out property <string> app-version: "v0.7.0";
+    in-out property <string> release-artifact: "PrismBox-v0.7.0-windows-x64.exe";
     in-out property <int> active-route: 0; // 0 = Home, 1 = Browser, 2 = Downloader, 3 = Settings
+    in-out property <string> active-tab: "instagram";
     in-out property <bool> is-maximized: false;
     in-out property <string> detected-tool: "yt-dlp";
     in-out property <int> concurrent-fragments: 8;
@@ -20,9 +20,12 @@ export component MainWindow inherits Window {
     callback minimize-window();
     callback toggle-maximize();
     callback close-window();
+    callback move-window-by(length, length);
+    callback resize-window-by(length, length);
 
     no-frame: true;
     title: root.app-title + " " + root.app-version;
+    icon: @image-url("../assets/prismbox-icon.png");
     min-width: 720px;
     min-height: 520px;
     preferred-width: 1240px;
@@ -30,70 +33,30 @@ export component MainWindow inherits Window {
     background: Tokens.bg-canvas;
 
     VerticalLayout {
-        // Custom Frameless Window Control Bar (Light & Dark themes)
+        // Single Unified 42px Top Bar — App Icon, Home, Site Tabs, Download, Settings, Theme & Window Controls
         WindowControlBar {
             title: root.app-title;
             version: root.app-version;
+            active-route: root.active-route;
+            active-tab: root.active-tab;
+            concurrent-fragments: root.concurrent-fragments;
             maximized: root.is-maximized;
+            select-home => { root.active-route = 0; }
+            select-tab(slug) => {
+                root.active-tab = slug;
+                root.active-route = 1;
+            }
+            add-session => { root.create-session("instagram", "Instagram Session"); }
+            open-downloader => { root.active-route = 2; }
+            open-settings => { root.active-route = 3; }
             minimize-clicked => { root.minimize-window(); }
             toggle-maximize-clicked => { root.toggle-maximize(); }
             close-clicked => { root.close-window(); }
             toggle-theme-clicked => { Tokens.dark-mode = !Tokens.dark-mode; }
+            drag-move(dx, dy) => { root.move-window-by(dx, dy); }
         }
 
-        // Unified Top Toolbar — No Sidebar, No Bottom Bar (Maximum Viewport Space)
-        Rectangle {
-            height: Tokens.topbar-height;
-            background: Tokens.bg-surface;
-            border-width: 1px;
-            border-color: Tokens.border-hairline;
-
-            HorizontalLayout {
-                padding-left: Tokens.space-4;
-                padding-right: Tokens.space-4;
-                spacing: Tokens.space-2;
-                alignment: space-between;
-
-                HorizontalLayout {
-                    spacing: Tokens.space-2;
-                    AppButton {
-                        label: "Home";
-                        primary: root.active-route == 0;
-                        clicked => { root.active-route = 0; }
-                    }
-                    Text {
-                        text: root.active-route == 0 ? "All Accounts & Sandboxes"
-                            : root.active-route == 1 ? "Browser Sandbox"
-                            : root.active-route == 2 ? "Downloader (" + root.concurrent-fragments + "x)"
-                            : "Settings";
-                        font-family: Tokens.font-body;
-                        font-size: Tokens.text-sm;
-                        color: Tokens.text-secondary;
-                        vertical-alignment: center;
-                    }
-                }
-
-                HorizontalLayout {
-                    spacing: Tokens.space-2;
-                    AppButton {
-                        label: "Download";
-                        primary: root.active-route == 2;
-                        clicked => { root.active-route = 2; }
-                    }
-                    AppButton {
-                        label: "Settings";
-                        primary: root.active-route == 3;
-                        clicked => { root.active-route = 3; }
-                    }
-                    AppButton {
-                        label: "+ Add";
-                        clicked => { root.create-session("instagram", "Instagram Session"); }
-                    }
-                }
-            }
-        }
-
-        // Full-Width Content Viewport (Zero wasted side/bottom space)
+        // Full-Width Content Viewport
         VerticalLayout {
             padding: Tokens.space-5;
             spacing: Tokens.space-4;
@@ -137,12 +100,76 @@ export component MainWindow inherits Window {
                     }
 
                     Text {
-                        text: "Persistent cookies live in isolated EBWebView folders; saved passwords are encrypted in Windows Credential Manager.";
+                        text: "Drag title bar to move · drag edges/corner to resize · neutral grey dark theme.";
                         font-family: Tokens.font-body;
                         font-size: Tokens.text-base;
                         color: Tokens.text-secondary;
                         horizontal-alignment: center;
                     }
+                }
+            }
+        }
+    }
+
+    // Frameless Resize Handles (Right, Bottom, Bottom-Right Corner)
+    if !root.is-maximized : Rectangle {
+        x: root.width - 6px;
+        y: Tokens.titlebar-height;
+        width: 6px;
+        height: root.height - Tokens.titlebar-height - 14px;
+        background: transparent;
+
+        TouchArea {
+            property <length> start-x;
+            mouse-cursor: ew-resize;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) { self.start-x = self.mouse-x; }
+            }
+            moved => {
+                if (self.pressed) { root.resize-window-by(self.mouse-x - self.start-x, 0px); }
+            }
+        }
+    }
+
+    if !root.is-maximized : Rectangle {
+        x: 0px;
+        y: root.height - 6px;
+        width: root.width - 14px;
+        height: 6px;
+        background: transparent;
+
+        TouchArea {
+            property <length> start-y;
+            mouse-cursor: ns-resize;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) { self.start-y = self.mouse-y; }
+            }
+            moved => {
+                if (self.pressed) { root.resize-window-by(0px, self.mouse-y - self.start-y); }
+            }
+        }
+    }
+
+    if !root.is-maximized : Rectangle {
+        x: root.width - 16px;
+        y: root.height - 16px;
+        width: 16px;
+        height: 16px;
+        background: transparent;
+
+        TouchArea {
+            property <length> start-x;
+            property <length> start-y;
+            mouse-cursor: nwse-resize;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    self.start-x = self.mouse-x;
+                    self.start-y = self.mouse-y;
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    root.resize-window-by(self.mouse-x - self.start-x, self.mouse-y - self.start-y);
                 }
             }
         }

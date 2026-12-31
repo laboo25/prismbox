@@ -1,19 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  Code2,
-  Download,
-  Eye,
-  EyeOff,
-  Home,
-  Plus,
-  RotateCcw,
-  Settings,
-} from 'lucide-react';
+  RiEyeLine,
+  RiEyeOffLine,
+  RiRestartLine,
+} from '@remixicon/react';
 import { Button } from './components/Button';
 import { InputField } from './components/InputField';
 import { Modal } from './components/Modal';
 import { PlatformGlyph } from './components/PlatformGlyph';
-import { WindowControlBar } from './components/WindowControlBar';
+import { UnifiedTopBar } from './components/UnifiedTopBar';
 import { usePrismStore } from './hooks/usePrismStore';
 import { ArchitectureView } from './modules/ArchitectureView';
 import { BrowserSimulatorView } from './modules/BrowserSimulatorView';
@@ -40,6 +35,70 @@ export default function App() {
   const [windowMinimized, setWindowMinimized] = useState(false);
   const [windowMaximized, setWindowMaximized] = useState(true);
   const [windowClosed, setWindowClosed] = useState(false);
+  const [winPos, setWinPos] = useState({ x: 48, y: 36 });
+  const [winSize, setWinSize] = useState({ width: 1120, height: 680 });
+  const dragRef = useRef<{
+    mode: 'move' | 'resize-e' | 'resize-s' | 'resize-se';
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    originW: number;
+    originH: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      const d = dragRef.current;
+      if (!d) return;
+      const dx = e.clientX - d.startX;
+      const dy = e.clientY - d.startY;
+      if (d.mode === 'move') {
+        const maxX = Math.max(0, window.innerWidth - 180);
+        const maxY = Math.max(0, window.innerHeight - 60);
+        setWinPos({
+          x: Math.min(maxX, Math.max(0, d.originX + dx)),
+          y: Math.min(maxY, Math.max(0, d.originY + dy)),
+        });
+      } else {
+        const nextW =
+          d.mode === 'resize-e' || d.mode === 'resize-se'
+            ? Math.max(480, Math.min(window.innerWidth - 16, d.originW + dx))
+            : d.originW;
+        const nextH =
+          d.mode === 'resize-s' || d.mode === 'resize-se'
+            ? Math.max(380, Math.min(window.innerHeight - 16, d.originH + dy))
+            : d.originH;
+        setWinSize({ width: nextW, height: nextH });
+      }
+    };
+    const onUp = () => {
+      dragRef.current = null;
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, []);
+
+  const startWindowDrag = (
+    mode: 'move' | 'resize-e' | 'resize-s' | 'resize-se',
+    e: React.MouseEvent,
+  ) => {
+    if (windowMaximized) return;
+    e.preventDefault();
+    dragRef.current = {
+      mode,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: winPos.x,
+      originY: winPos.y,
+      originW: winSize.width,
+      originH: winSize.height,
+    };
+  };
 
   // Add account form state
   const [newPlatform, setNewPlatform] = useState<PlatformId>(PlatformId.Instagram);
@@ -159,7 +218,7 @@ export default function App() {
               setWindowMinimized(false);
             }}
           >
-            <RotateCcw className="w-4 h-4" />
+            <RiRestartLine className="w-4 h-4" />
             <span>Relaunch {APP_NAME}</span>
           </Button>
         </div>
@@ -188,78 +247,47 @@ export default function App() {
   }
 
   return (
-    <div
-      className={`min-h-screen bg-[var(--pb-bg-canvas)] text-[var(--pb-text-primary)] flex flex-col transition-all duration-150 ${
-        windowMaximized ? '' : 'p-0 md:p-5'
-      }`}
-    >
+    <div className="min-h-screen bg-[var(--pb-bg-canvas)] text-[var(--pb-text-primary)] relative overflow-hidden">
       <div
-        className={`flex flex-col flex-1 min-h-0 bg-[var(--pb-bg-canvas)] overflow-hidden ${
+        className={`flex flex-col bg-[var(--pb-bg-canvas)] overflow-hidden ${
           windowMaximized
-            ? 'w-full'
-            : 'w-full max-w-[1400px] mx-auto rounded-[var(--pb-radius-lg)] border border-[var(--pb-border-strong)] shadow-xl'
+            ? 'w-full min-h-screen'
+            : 'fixed rounded-[var(--pb-radius-lg)] border border-[var(--pb-border-strong)] shadow-2xl'
         }`}
+        style={
+          windowMaximized
+            ? undefined
+            : {
+                left: `${winPos.x}px`,
+                top: `${winPos.y}px`,
+                width: `${winSize.width}px`,
+                height: `${winSize.height}px`,
+                maxWidth: 'calc(100vw - 16px)',
+                maxHeight: 'calc(100vh - 16px)',
+              }
+        }
       >
-        {/* Custom Frameless Window Control Bar (Light & Dark themes) */}
-        <WindowControlBar
+        {/* Single Unified 42px Top Bar — Site Tabs, Download, Settings, Theme & Window Controls */}
+        <UnifiedTopBar
+          route={route}
+          sessions={store.sessions}
+          activeSessionId={store.activeSessionId}
+          activeDownloadsCount={activeDownloadsCount}
           isDark={isDark}
           isMaximized={windowMaximized}
+          onSelectHome={() => setRoute(RouteId.Home)}
+          onSelectSessionTab={(id) => {
+            store.setActiveSession(id);
+            setRoute(RouteId.Browser);
+          }}
+          onAddSession={() => setAddModalOpen(true)}
+          onSelectRoute={setRoute}
           onToggleTheme={handleToggleTheme}
           onMinimize={() => setWindowMinimized(true)}
           onToggleMaximize={() => setWindowMaximized((prev) => !prev)}
           onClose={() => setCloseConfirmOpen(true)}
+          onStartDrag={(e) => startWindowDrag('move', e)}
         />
-
-        {/* Single Unified Top Action Bar — No Sidebar, No Bottom Bar */}
-        <header className="h-[var(--pb-topbar-height)] px-3 sm:px-5 flex items-center justify-between gap-2 border-b border-[var(--pb-border-hairline)] bg-[var(--pb-bg-surface)] shrink-0 overflow-x-auto">
-          <div className="flex items-center gap-2 shrink-0">
-            <Button
-              size="sm"
-              variant={route === RouteId.Home ? 'primary' : 'ghost'}
-              onClick={() => setRoute(RouteId.Home)}
-            >
-              <Home className="w-4 h-4" />
-              <span>Home</span>
-            </Button>
-            <Button
-              size="sm"
-              variant={route === RouteId.Architecture ? 'secondary' : 'ghost'}
-              onClick={() => setRoute(RouteId.Architecture)}
-              title="Rust, Slint & GitHub Release YAML"
-            >
-              <Code2 className="w-4 h-4" />
-              <span className="hidden sm:inline">Source</span>
-            </Button>
-          </div>
-
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <Button
-              size="sm"
-              variant={route === RouteId.Downloader ? 'primary' : 'secondary'}
-              onClick={() => setRoute(RouteId.Downloader)}
-            >
-              <Download className="w-4 h-4" />
-              <span>Download</span>
-              {activeDownloadsCount > 0 && (
-                <span className="tabular-nums opacity-90">({activeDownloadsCount})</span>
-              )}
-            </Button>
-
-            <Button
-              size="sm"
-              variant={route === RouteId.Settings ? 'primary' : 'secondary'}
-              onClick={() => setRoute(RouteId.Settings)}
-            >
-              <Settings className="w-4 h-4" />
-              <span className="hidden sm:inline">Settings</span>
-            </Button>
-
-            <Button size="sm" variant="ghost" onClick={() => setAddModalOpen(true)}>
-              <Plus className="w-4 h-4" />
-              <span className="hidden md:inline">Add</span>
-            </Button>
-          </div>
-        </header>
 
         {/* Full-Height, Full-Width Content Viewport (Zero wasted bottom/side bars) */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-5 max-w-[1480px] w-full mx-auto">
@@ -288,8 +316,6 @@ export default function App() {
             <BrowserSimulatorView
               sessions={store.sessions}
               activeSessionId={store.activeSessionId}
-              onSelectSession={store.setActiveSession}
-              onOpenNewSession={() => setAddModalOpen(true)}
               onToggleMute={store.toggleMuteSession}
               onToggleSuspend={store.toggleSuspendSession}
               onUpdateUrl={store.updateSessionUrl}
@@ -331,6 +357,28 @@ export default function App() {
             />
           )}
         </main>
+
+        {/* Interactive Resize Handles when in Windowed (Restored) Mode */}
+        {!windowMaximized && (
+          <>
+            <div
+              onMouseDown={(e) => startWindowDrag('resize-e', e)}
+              aria-hidden="true"
+              className="absolute top-[var(--pb-topbar-height)] right-0 bottom-3 w-1.5 cursor-ew-resize hover:bg-[var(--pb-accent)]/40 transition-colors"
+            />
+            <div
+              onMouseDown={(e) => startWindowDrag('resize-s', e)}
+              aria-hidden="true"
+              className="absolute left-0 right-3 bottom-0 h-1.5 cursor-ns-resize hover:bg-[var(--pb-accent)]/40 transition-colors"
+            />
+            <div
+              onMouseDown={(e) => startWindowDrag('resize-se', e)}
+              aria-label="Resize window"
+              title="Drag to resize"
+              className="absolute right-0 bottom-0 w-3.5 h-3.5 cursor-nwse-resize"
+            />
+          </>
+        )}
       </div>
 
       {/* Add Account & Optional Saved Login Modal */}
@@ -403,7 +451,7 @@ export default function App() {
                 aria-label={showNewPassword ? 'Hide password' : 'Show password'}
                 className="absolute right-2 p-1 text-[var(--pb-text-muted)] hover:text-[var(--pb-text-primary)] cursor-pointer"
               >
-                {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showNewPassword ? <RiEyeOffLine className="w-4 h-4" /> : <RiEyeLine className="w-4 h-4" />}
               </button>
             </div>
           </div>
@@ -471,7 +519,7 @@ export default function App() {
                 aria-label={showCredPassword ? 'Hide password' : 'Show password'}
                 className="absolute right-2 p-1 text-[var(--pb-text-muted)] hover:text-[var(--pb-text-primary)] cursor-pointer"
               >
-                {showCredPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showCredPassword ? <RiEyeOffLine className="w-4 h-4" /> : <RiEyeLine className="w-4 h-4" />}
               </button>
             </div>
           </div>

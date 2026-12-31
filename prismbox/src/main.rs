@@ -1,3 +1,6 @@
+// Prevents a black terminal/console window from opening behind the GUI on Windows.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod modules;
 mod registry;
 
@@ -64,6 +67,40 @@ async fn main() -> Result<()> {
         window.on_close_window(move || {
             if let Some(ui) = weak.upgrade() {
                 let _ = ui.hide();
+            }
+        });
+    }
+
+    {
+        let weak = window.as_weak();
+        window.on_move_window_by(move |dx, dy| {
+            if let Some(ui) = weak.upgrade() {
+                if ui.window().is_maximized() {
+                    return;
+                }
+                let scale = ui.window().scale_factor();
+                let pos = ui.window().position();
+                let next_x = pos.x + (dx * scale).round() as i32;
+                let next_y = pos.y + (dy * scale).round() as i32;
+                ui.window().set_position(slint::PhysicalPosition::new(next_x, next_y));
+            }
+        });
+    }
+
+    {
+        let weak = window.as_weak();
+        window.on_resize_window_by(move |dw, dh| {
+            if let Some(ui) = weak.upgrade() {
+                if ui.window().is_maximized() {
+                    return;
+                }
+                let scale = ui.window().scale_factor();
+                let size = ui.window().size();
+                let min_w = (720.0 * scale) as u32;
+                let min_h = (520.0 * scale) as u32;
+                let next_w = (size.width as i32 + (dw * scale).round() as i32).max(min_w as i32) as u32;
+                let next_h = (size.height as i32 + (dh * scale).round() as i32).max(min_h as i32) as u32;
+                ui.window().set_size(slint::PhysicalSize::new(next_w, next_h));
             }
         });
     }

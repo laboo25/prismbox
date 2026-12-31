@@ -1,6 +1,6 @@
 [package]
 name = "prismbox"
-version = "0.4.0"
+version = "0.7.0"
 edition = "2021"
 authors = ["PrismBox Contributors"]
 license = "MIT"
@@ -34,6 +34,10 @@ webview = ["dep:wry"]
 
 [build-dependencies]
 slint-build = "1.9"
+
+[target.'cfg(windows)'.build-dependencies]
+# Embeds assets/prismbox-icon.ico and version info directly into PrismBox.exe
+winresource = "0.1"
 
 [profile.release]
 opt-level = "s"

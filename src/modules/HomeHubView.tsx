@@ -1,16 +1,16 @@
 import { useMemo, useState } from 'react';
 import {
-  ArrowUpRight,
-  Download,
-  Eraser,
-  KeyRound,
-  Pause,
-  Play,
-  Plus,
-  Trash2,
-  Volume2,
-  VolumeX,
-} from 'lucide-react';
+  RiAddLine,
+  RiArrowRightUpLine,
+  RiDeleteBinLine,
+  RiDownload2Line,
+  RiEraserLine,
+  RiKey2Line,
+  RiPauseLine,
+  RiPlayLine,
+  RiVolumeMuteLine,
+  RiVolumeUpLine,
+} from '@remixicon/react';
 import { Button } from '../components/Button';
 import { PlatformGlyph } from '../components/PlatformGlyph';
 import { SegmentedControl } from '../components/SegmentedControl';
@@ -91,7 +91,7 @@ export function HomeHubView({
         />
         <div className="flex items-center gap-2 shrink-0">
           <Button type="submit" variant="primary" size="md" className="flex-1 sm:flex-none">
-            <Download className="w-4 h-4" />
+            <RiDownload2Line className="w-4 h-4" />
             <span>Grab Best ({concurrentFragments}x)</span>
           </Button>
           {activeDownloadsCount > 0 && (
@@ -217,7 +217,7 @@ export function HomeHubView({
               <div className="mt-auto pt-3 border-t border-[var(--pb-border-hairline)] flex items-center justify-between gap-2">
                 <Button size="sm" variant="primary" onClick={() => onOpenSession(s.id)}>
                   <span>Open</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
+                  <RiArrowRightUpLine className="w-3.5 h-3.5" />
                 </Button>
 
                 <div className="flex items-center gap-0.5 shrink-0">
@@ -228,7 +228,7 @@ export function HomeHubView({
                     title={s.hasSavedPassword ? 'Update saved login' : 'Save login & password'}
                     aria-label="Manage saved login"
                   >
-                    <KeyRound className="w-3.5 h-3.5" />
+                    <RiKey2Line className="w-3.5 h-3.5" />
                   </Button>
                   <Button
                     size="sm"
@@ -237,7 +237,7 @@ export function HomeHubView({
                     title={suspended ? 'Resume sandbox' : 'Suspend to save RAM'}
                     aria-label={suspended ? 'Resume sandbox' : 'Suspend sandbox'}
                   >
-                    {suspended ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+                    {suspended ? <RiPlayLine className="w-3.5 h-3.5" /> : <RiPauseLine className="w-3.5 h-3.5" />}
                   </Button>
                   <Button
                     size="sm"
@@ -247,9 +247,9 @@ export function HomeHubView({
                     aria-label={s.muteAudio ? 'Unmute audio' : 'Mute audio'}
                   >
                     {s.muteAudio ? (
-                      <VolumeX className="w-3.5 h-3.5" />
+                      <RiVolumeMuteLine className="w-3.5 h-3.5" />
                     ) : (
-                      <Volume2 className="w-3.5 h-3.5" />
+                      <RiVolumeUpLine className="w-3.5 h-3.5" />
                     )}
                   </Button>
                   <Button
@@ -259,7 +259,7 @@ export function HomeHubView({
                     title="Clear cache"
                     aria-label="Clear cache"
                   >
-                    <Eraser className="w-3.5 h-3.5" />
+                    <RiEraserLine className="w-3.5 h-3.5" />
                   </Button>
                   <Button
                     size="sm"
@@ -269,7 +269,7 @@ export function HomeHubView({
                     title="Remove account"
                     aria-label="Remove account"
                   >
-                    <Trash2 className="w-3.5 h-3.5 text-[var(--pb-status-danger)]" />
+                    <RiDeleteBinLine className="w-3.5 h-3.5 text-[var(--pb-status-danger)]" />
                   </Button>
                 </div>
               </div>
@@ -283,7 +283,7 @@ export function HomeHubView({
           onClick={onOpenNewSession}
           className="flex flex-col items-center justify-center gap-2 min-h-[196px] rounded-[var(--pb-radius-lg)] border border-dashed border-[var(--pb-border-strong)] bg-transparent hover:bg-[var(--pb-bg-surface)] text-[var(--pb-text-secondary)] hover:text-[var(--pb-text-primary)] transition-colors cursor-pointer p-6"
         >
-          <Plus className="w-5 h-5" />
+          <RiAddLine className="w-5 h-5" />
           <span className="text-sm font-medium">Add Account Sandbox</span>
           <span className="text-xs text-[var(--pb-text-muted)]">
             Facebook, Instagram, or X
