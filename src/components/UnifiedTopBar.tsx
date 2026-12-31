@@ -109,7 +109,7 @@ export function UnifiedTopBar({
               aria-selected={isActive}
               onClick={() => onSelectSessionTab(s.id)}
               title={`${s.label} (${s.accountHandle})`}
-              className={`h-7 px-2.5 rounded-[var(--pb-radius-sm)] inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer border ${
+              className={`relative h-[30px] px-2.5 rounded-[var(--pb-radius-sm)] inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer border ${
                 isActive
                   ? 'bg-[var(--pb-bg-canvas)] text-[var(--pb-text-primary)] border-[var(--pb-border-hairline)]'
                   : 'bg-transparent border-transparent text-[var(--pb-text-secondary)] hover:text-[var(--pb-text-primary)] hover:bg-[var(--pb-bg-hover)]'
@@ -119,6 +119,12 @@ export function UnifiedTopBar({
               <span className="max-w-[116px] truncate hidden sm:inline">{s.label}</span>
               {s.state === SessionState.Suspended && (
                 <span className="text-[10px] text-[var(--pb-text-muted)] hidden md:inline">·</span>
+              )}
+              {isActive && (
+                <span
+                  aria-hidden="true"
+                  className="absolute left-2.5 right-2.5 -bottom-[1px] h-[2px] rounded-full bg-[var(--pb-accent)]"
+                />
               )}
             </button>
           );

@@ -9,20 +9,20 @@
   --pb-font-body: "DM Sans", system-ui, -apple-system, sans-serif;
   --pb-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Light Theme Surfaces */
-  --pb-bg-canvas: #f4f6f9;
+  /* Light Theme Surfaces — crisp neutral greys */
+  --pb-bg-canvas: #f5f5f6;
   --pb-bg-surface: #ffffff;
-  --pb-bg-subtle: #edf1f6;
-  --pb-bg-hover: #e3e8f0;
+  --pb-bg-subtle: #efeff1;
+  --pb-bg-hover: #e6e6e9;
 
   /* Light Theme Borders */
-  --pb-border-hairline: #d8e0ea;
-  --pb-border-strong: #bac6d6;
+  --pb-border-hairline: #e0e0e4;
+  --pb-border-strong: #c8c8ce;
 
   /* Light Theme Text */
-  --pb-text-primary: #111827;
-  --pb-text-secondary: #475569;
-  --pb-text-muted: #64748b;
+  --pb-text-primary: #141416;
+  --pb-text-secondary: #52525b;
+  --pb-text-muted: #71717a;
 
   /* Accent */
   --pb-accent: #1d5bd6;

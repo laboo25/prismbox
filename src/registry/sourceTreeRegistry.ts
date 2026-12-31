@@ -64,15 +64,15 @@ jobs:
     path: 'prismbox/Cargo.toml',
     group: 'Rust Core',
     language: 'toml',
-    summary: 'Main desktop crate manifest (v0.7.0), Slint UI compiler, Tokio async runtime, OS keyring, and winresource icon embed.',
+    summary: 'Main desktop crate manifest (v0.7.3), Slint UI compiler with native winit window drag/resize, Tokio, keyring, and winresource.',
     snippet: `[package]
 name = "prismbox"
-version = "0.7.0"
+version = "0.7.3"
 edition = "2021"
 license = "MIT"
 
 [dependencies]
-slint = "1.9"
+slint = { version = "~1.9", features = ["unstable-winit-030"] }
 tokio = { version = "1.42", features = ["rt-multi-thread", "macros", "process", "io-util", "sync", "fs", "time"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
@@ -112,10 +112,10 @@ impl CredentialVault {
     path: 'prismbox/ui/components/window_controls.slint',
     group: 'Slint UI',
     language: 'slint',
-    summary: 'Single unified 42px top bar with app icon, Home, site tabs (IG/FB/X/+), Download, Settings, theme toggle, and window controls.',
+    summary: 'Single unified 42px top bar using 100% Remix Icon SVGs, transparent rounded app icon, and right-aligned caption controls.',
     snippet: `export component WindowControlBar inherits Rectangle {
     in property <string> title: "PrismBox";
-    in property <string> version: "v0.7.0";
+    in property <string> version: "v0.7.3";
     in property <int> active-route: 0;
     in property <string> active-tab: "instagram";
     in property <bool> maximized: false;
@@ -186,10 +186,10 @@ impl QueueManager {
     path: 'beta.md',
     group: 'CI & Roadmap',
     language: 'markdown',
-    summary: 'PrismBox v0.7.0 Beta milestone tracker covering single unified top bar, turbo queue, and direct GitHub Releases.',
-    snippet: `# PrismBox Beta Roadmap (v0.7.0)
-- [x] Single unified 42px top bar (site tabs, Download, Settings, theme, window controls)
-- [x] Superfast multi-fragment download manager (aria2c + faststart)
+    summary: 'PrismBox v0.7.3 Beta milestone tracker covering 8-direction native resize, Remix Icons, and direct GitHub Releases.',
+    snippet: `# PrismBox Beta Roadmap (v0.7.3)
+- [x] Native OS frameless 8-direction resize & full-bar drag (winit)
+- [x] Single unified 42px top bar with right-aligned controls & Remix Icon SVGs
 - [x] Direct GitHub Release CI workflow (unique tags, no artifacts)
 - [ ] Live WebView2 HWND embedding (--features webview)
 - [ ] Automated cookies.txt bridge`,

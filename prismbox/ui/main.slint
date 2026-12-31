@@ -1,11 +1,121 @@
+import { LineEdit } from "std-widgets.slint";
 import { Tokens } from "tokens.slint";
+import { AppButton } from "components/button.slint";
 import { ToolRow } from "components/tool_row.slint";
 import { WindowControlBar } from "components/window_controls.slint";
 
+component AccountCard inherits Rectangle {
+    in property <image> icon;
+    in property <string> name;
+    in property <string> handle;
+    in property <string> subtitle;
+    in property <color> icon-accent;
+    callback open-clicked();
+
+    horizontal-stretch: 1;
+    height: 128px;
+    border-radius: Tokens.radius-lg;
+    border-width: 1px;
+    border-color: touch.has-hover ? Tokens.border-strong : Tokens.border-hairline;
+    background: Tokens.bg-surface;
+
+    animate border-color { duration: 130ms; easing: ease-out; }
+
+    VerticalLayout {
+        padding: Tokens.space-4;
+        spacing: Tokens.space-2;
+
+        HorizontalLayout {
+            spacing: 10px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 30px;
+                    height: 30px;
+                    border-radius: Tokens.radius-sm;
+                    background: Tokens.bg-subtle;
+                    Image {
+                        source: root.icon;
+                        width: 16px;
+                        height: 16px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        colorize: root.icon-accent;
+                    }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 1px;
+                Text {
+                    text: root.name;
+                    font-family: Tokens.font-display;
+                    font-size: Tokens.text-base;
+                    font-weight: 700;
+                    color: Tokens.text-primary;
+                }
+                Text {
+                    text: root.handle;
+                    font-family: Tokens.font-mono;
+                    font-size: Tokens.text-xs;
+                    color: Tokens.text-secondary;
+                }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            Text {
+                text: "Open";
+                font-family: Tokens.font-body;
+                font-size: Tokens.text-xs;
+                font-weight: 600;
+                color: touch.has-hover ? Tokens.accent : Tokens.text-muted;
+                vertical-alignment: center;
+            }
+        }
+
+        Rectangle { vertical-stretch: 1; }
+
+        Text {
+            text: root.subtitle;
+            font-family: Tokens.font-body;
+            font-size: Tokens.text-xs;
+            color: Tokens.text-muted;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.open-clicked(); }
+    }
+}
+
+component NavIconButton inherits Rectangle {
+    in property <image> icon;
+    callback clicked();
+
+    width: 30px;
+    height: 30px;
+    border-radius: Tokens.radius-sm;
+    background: touch.has-hover ? Tokens.bg-hover : transparent;
+
+    Image {
+        source: root.icon;
+        width: 15px;
+        height: 15px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        colorize: touch.has-hover ? Tokens.text-primary : Tokens.text-secondary;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
 export component MainWindow inherits Window {
     in-out property <string> app-title: "PrismBox";
-    in-out property <string> app-version: "v0.7.0";
-    in-out property <string> release-artifact: "PrismBox-v0.7.0-windows-x64.exe";
+    in-out property <string> app-version: "v0.7.3";
+    in-out property <string> release-artifact: "PrismBox-v0.7.3-windows-x64.exe";
     in-out property <int> active-route: 0; // 0 = Home, 1 = Browser, 2 = Downloader, 3 = Settings
     in-out property <string> active-tab: "instagram";
     in-out property <bool> is-maximized: false;
@@ -14,14 +124,15 @@ export component MainWindow inherits Window {
     in-out property <bool> ytdlp-ready: false;
     in-out property <bool> gallerydl-ready: false;
     in-out property <bool> ffmpeg-ready: false;
+    in-out property <string> url-input: "";
 
     callback create-session(string, string);
     callback probe-media-url(string);
     callback minimize-window();
     callback toggle-maximize();
     callback close-window();
-    callback move-window-by(length, length);
-    callback resize-window-by(length, length);
+    callback start-window-drag();
+    callback start-window-resize(string);
 
     no-frame: true;
     title: root.app-title + " " + root.app-version;
@@ -32,144 +143,601 @@ export component MainWindow inherits Window {
     preferred-height: 760px;
     background: Tokens.bg-canvas;
 
-    VerticalLayout {
-        // Single Unified 42px Top Bar — App Icon, Home, Site Tabs, Download, Settings, Theme & Window Controls
-        WindowControlBar {
-            title: root.app-title;
-            version: root.app-version;
-            active-route: root.active-route;
-            active-tab: root.active-tab;
-            concurrent-fragments: root.concurrent-fragments;
-            maximized: root.is-maximized;
-            select-home => { root.active-route = 0; }
-            select-tab(slug) => {
-                root.active-tab = slug;
-                root.active-route = 1;
-            }
-            add-session => { root.create-session("instagram", "Instagram Session"); }
-            open-downloader => { root.active-route = 2; }
-            open-settings => { root.active-route = 3; }
-            minimize-clicked => { root.minimize-window(); }
-            toggle-maximize-clicked => { root.toggle-maximize(); }
-            close-clicked => { root.close-window(); }
-            toggle-theme-clicked => { Tokens.dark-mode = !Tokens.dark-mode; }
-            drag-move(dx, dy) => { root.move-window-by(dx, dy); }
-        }
+    // Outer frameless shell with subtle 1px hairline border when windowed
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: Tokens.bg-canvas;
+        border-width: root.is-maximized ? 0px : 1px;
+        border-color: Tokens.border-strong;
 
-        // Full-Width Content Viewport
         VerticalLayout {
-            padding: Tokens.space-5;
-            spacing: Tokens.space-4;
-            vertical-stretch: 1;
-
-            if root.active-route == 3 : VerticalLayout {
-                spacing: Tokens.space-3;
-                Text {
-                    text: "Local Open-Source Tools & Credential Vault";
-                    font-family: Tokens.font-display;
-                    font-size: Tokens.text-base;
-                    font-weight: 700;
-                    color: Tokens.text-primary;
+            // Single Unified 42px Top Bar (100% Remix Icons)
+            WindowControlBar {
+                title: root.app-title;
+                version: root.app-version;
+                active-route: root.active-route;
+                active-tab: root.active-tab;
+                concurrent-fragments: root.concurrent-fragments;
+                maximized: root.is-maximized;
+                select-home => { root.active-route = 0; }
+                select-tab(slug) => {
+                    root.active-tab = slug;
+                    root.active-route = 1;
                 }
-                ToolRow { name: "yt-dlp"; role: "Multi-fragment turbo video, reels & audio"; ready: root.ytdlp-ready; }
-                ToolRow { name: "gallery-dl"; role: "Full-resolution albums & carousels"; ready: root.gallerydl-ready; }
-                ToolRow { name: "ffmpeg"; role: "Instant lossless stream copy & faststart mux"; ready: root.ffmpeg-ready; }
+                add-session => { root.create-session("instagram", "Instagram Session"); }
+                open-downloader => { root.active-route = 2; }
+                open-settings => { root.active-route = 3; }
+                minimize-clicked => { root.minimize-window(); }
+                toggle-maximize-clicked => { root.toggle-maximize(); }
+                close-clicked => { root.close-window(); }
+                toggle-theme-clicked => { Tokens.dark-mode = !Tokens.dark-mode; }
+                start-drag => { root.start-window-drag(); }
             }
 
-            if root.active-route != 3 : Rectangle {
-                border-radius: Tokens.radius-lg;
-                border-width: 1px;
-                border-color: Tokens.border-hairline;
-                background: Tokens.bg-surface;
+            // Route 0: Home — Unified Accounts Hub & Quick Grab Bar
+            if root.active-route == 0 : VerticalLayout {
+                padding: Tokens.space-5;
+                spacing: Tokens.space-5;
                 vertical-stretch: 1;
 
-                VerticalLayout {
-                    padding: Tokens.space-6;
+                HorizontalLayout {
                     spacing: Tokens.space-3;
+                    VerticalLayout {
+                        spacing: 2px;
+                        Text {
+                            text: root.app-title;
+                            font-family: Tokens.font-display;
+                            font-size: Tokens.text-xl;
+                            font-weight: 700;
+                            color: Tokens.text-primary;
+                        }
+                        Text {
+                            text: root.app-version + " · Isolated sandboxes & local media downloader";
+                            font-family: Tokens.font-body;
+                            font-size: Tokens.text-xs;
+                            color: Tokens.text-muted;
+                        }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    VerticalLayout {
+                        alignment: center;
+                        AppButton {
+                            label: "+ Add Account";
+                            primary: true;
+                            clicked => { root.create-session("instagram", "New Account"); }
+                        }
+                    }
+                }
+
+                // Quick Media Grab Strip
+                Rectangle {
+                    height: 60px;
+                    border-radius: Tokens.radius-lg;
+                    border-width: 1px;
+                    border-color: Tokens.border-hairline;
+                    background: Tokens.bg-surface;
+
+                    HorizontalLayout {
+                        padding-left: Tokens.space-3;
+                        padding-right: Tokens.space-3;
+                        spacing: Tokens.space-2;
+
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                source: @image-url("../assets/icons/link.svg");
+                                width: 16px;
+                                height: 16px;
+                                colorize: Tokens.text-muted;
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            LineEdit {
+                                height: 36px;
+                                placeholder-text: "Paste Instagram, Facebook, or X link to download best quality…";
+                                text <=> root.url-input;
+                                edited(value) => { root.probe-media-url(value); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            Text {
+                                text: root.detected-tool + " · " + root.concurrent-fragments + "x";
+                                font-family: Tokens.font-mono;
+                                font-size: Tokens.text-xs;
+                                color: Tokens.text-muted;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            AppButton {
+                                label: "Download Best";
+                                primary: true;
+                                clicked => {
+                                    root.probe-media-url(root.url-input);
+                                    root.active-route = 2;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Saved Accounts Grid
+                VerticalLayout {
+                    spacing: Tokens.space-2;
+                    Text {
+                        text: "Your Sandboxes";
+                        font-family: Tokens.font-display;
+                        font-size: Tokens.text-sm;
+                        font-weight: 700;
+                        color: Tokens.text-secondary;
+                    }
+                    HorizontalLayout {
+                        spacing: Tokens.space-3;
+                        AccountCard {
+                            icon: @image-url("../assets/icons/instagram.svg");
+                            icon-accent: #E1306C;
+                            name: "Instagram";
+                            handle: "instagram.com";
+                            subtitle: "Persistent cookies · Keyring vault";
+                            open-clicked => {
+                                root.active-tab = "instagram";
+                                root.active-route = 1;
+                            }
+                        }
+                        AccountCard {
+                            icon: @image-url("../assets/icons/facebook.svg");
+                            icon-accent: #1877F2;
+                            name: "Facebook";
+                            handle: "facebook.com";
+                            subtitle: "Persistent cookies · Keyring vault";
+                            open-clicked => {
+                                root.active-tab = "facebook";
+                                root.active-route = 1;
+                            }
+                        }
+                        AccountCard {
+                            icon: @image-url("../assets/icons/x.svg");
+                            icon-accent: Tokens.text-primary;
+                            name: "X";
+                            handle: "x.com";
+                            subtitle: "Persistent cookies · Keyring vault";
+                            open-clicked => {
+                                root.active-tab = "x";
+                                root.active-route = 1;
+                            }
+                        }
+                    }
+                }
+
+                Rectangle { vertical-stretch: 1; }
+            }
+
+            // Route 1: Embedded Sandbox Browser Viewport
+            if root.active-route == 1 : VerticalLayout {
+                vertical-stretch: 1;
+
+                // Compact Address Strip with Remix Icons
+                Rectangle {
+                    height: 44px;
+                    background: Tokens.bg-surface;
+
+                    HorizontalLayout {
+                        padding-left: Tokens.space-2;
+                        padding-right: Tokens.space-3;
+                        spacing: 4px;
+
+                        VerticalLayout {
+                            alignment: center;
+                            NavIconButton {
+                                icon: @image-url("../assets/icons/arrow-left.svg");
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            NavIconButton {
+                                icon: @image-url("../assets/icons/arrow-right.svg");
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            NavIconButton {
+                                icon: @image-url("../assets/icons/refresh.svg");
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            Rectangle {
+                                height: 30px;
+                                border-radius: Tokens.radius-sm;
+                                background: Tokens.bg-subtle;
+                                HorizontalLayout {
+                                    padding-left: 10px;
+                                    padding-right: 10px;
+                                    spacing: 8px;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Image {
+                                            source: @image-url("../assets/icons/shield.svg");
+                                            width: 14px;
+                                            height: 14px;
+                                            colorize: Tokens.status-success;
+                                        }
+                                    }
+                                    Text {
+                                        text: root.active-tab == "instagram" ? "https://www.instagram.com"
+                                            : root.active-tab == "facebook" ? "https://www.facebook.com"
+                                            : "https://x.com";
+                                        font-family: Tokens.font-mono;
+                                        font-size: Tokens.text-xs;
+                                        color: Tokens.text-primary;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            AppButton {
+                                label: "Grab Best";
+                                primary: true;
+                                clicked => { root.active-route = 2; }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        x: 0px;
+                        y: parent.height - 1px;
+                        width: parent.width;
+                        height: 1px;
+                        background: Tokens.border-hairline;
+                    }
+                }
+
+                // Full-bleed WebView2 viewport slot
+                VerticalLayout {
+                    padding: Tokens.space-5;
                     alignment: center;
+                    vertical-stretch: 1;
+                    spacing: Tokens.space-2;
+
+                    Image {
+                        source: root.active-tab == "instagram" ? @image-url("../assets/icons/instagram.svg")
+                            : root.active-tab == "facebook" ? @image-url("../assets/icons/facebook.svg")
+                            : @image-url("../assets/icons/x.svg");
+                        width: 28px;
+                        height: 28px;
+                        colorize: Tokens.text-muted;
+                    }
 
                     Text {
-                        text: root.active-route == 0 ? "PrismBox Home — All Added Accounts"
-                            : root.active-route == 1 ? "Isolated WebView2 Sandbox"
-                            : "Superfast Media Queue (" + root.detected-tool + ")";
+                        text: root.active-tab == "instagram" ? "Instagram Sandbox"
+                            : root.active-tab == "facebook" ? "Facebook Sandbox"
+                            : "X Sandbox";
                         font-family: Tokens.font-display;
-                        font-size: Tokens.text-xl;
+                        font-size: Tokens.text-lg;
                         font-weight: 700;
                         color: Tokens.text-primary;
                         horizontal-alignment: center;
                     }
 
                     Text {
-                        text: "Drag title bar to move · drag edges/corner to resize · neutral grey dark theme.";
+                        text: "Isolated partition: sandboxes/" + root.active-tab + "/default · Build with --features webview for live embedded browsing.";
                         font-family: Tokens.font-body;
-                        font-size: Tokens.text-base;
-                        color: Tokens.text-secondary;
+                        font-size: Tokens.text-xs;
+                        color: Tokens.text-muted;
                         horizontal-alignment: center;
                     }
                 }
             }
+
+            // Route 2: Superfast Download Manager
+            if root.active-route == 2 : VerticalLayout {
+                padding: Tokens.space-5;
+                spacing: Tokens.space-4;
+                vertical-stretch: 1;
+
+                HorizontalLayout {
+                    spacing: Tokens.space-2;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../assets/icons/download.svg");
+                            width: 22px;
+                            height: 22px;
+                            colorize: Tokens.accent;
+                        }
+                    }
+                    VerticalLayout {
+                        spacing: 2px;
+                        Text {
+                            text: "Download Manager";
+                            font-family: Tokens.font-display;
+                            font-size: Tokens.text-xl;
+                            font-weight: 700;
+                            color: Tokens.text-primary;
+                        }
+                        Text {
+                            text: root.concurrent-fragments + "x parallel fragments · faststart mux · active router: " + root.detected-tool;
+                            font-family: Tokens.font-body;
+                            font-size: Tokens.text-xs;
+                            color: Tokens.text-muted;
+                        }
+                    }
+                }
+
+                Rectangle {
+                    height: 60px;
+                    border-radius: Tokens.radius-lg;
+                    border-width: 1px;
+                    border-color: Tokens.border-hairline;
+                    background: Tokens.bg-surface;
+
+                    HorizontalLayout {
+                        padding-left: Tokens.space-3;
+                        padding-right: Tokens.space-3;
+                        spacing: Tokens.space-2;
+
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                source: @image-url("../assets/icons/link.svg");
+                                width: 16px;
+                                height: 16px;
+                                colorize: Tokens.text-muted;
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            LineEdit {
+                                height: 36px;
+                                placeholder-text: "Paste media URL…";
+                                text <=> root.url-input;
+                                edited(value) => { root.probe-media-url(value); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            AppButton {
+                                label: "Detect Tool";
+                                clicked => { root.probe-media-url(root.url-input); }
+                            }
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    spacing: Tokens.space-2;
+                    ToolRow { name: "yt-dlp"; role: "Multi-fragment turbo video, reels & audio"; ready: root.ytdlp-ready; }
+                    ToolRow { name: "gallery-dl"; role: "Full-resolution albums & carousels"; ready: root.gallerydl-ready; }
+                    ToolRow { name: "ffmpeg"; role: "Instant lossless stream copy & faststart mux"; ready: root.ffmpeg-ready; }
+                }
+
+                Rectangle { vertical-stretch: 1; }
+            }
+
+            // Route 3: Settings & Local Tools
+            if root.active-route == 3 : VerticalLayout {
+                padding: Tokens.space-5;
+                spacing: Tokens.space-4;
+                vertical-stretch: 1;
+
+                HorizontalLayout {
+                    spacing: Tokens.space-2;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../assets/icons/settings.svg");
+                            width: 22px;
+                            height: 22px;
+                            colorize: Tokens.text-primary;
+                        }
+                    }
+                    VerticalLayout {
+                        spacing: 2px;
+                        Text {
+                            text: "Settings";
+                            font-family: Tokens.font-display;
+                            font-size: Tokens.text-xl;
+                            font-weight: 700;
+                            color: Tokens.text-primary;
+                        }
+                        Text {
+                            text: root.app-title + " " + root.app-version + " · " + root.release-artifact;
+                            font-family: Tokens.font-mono;
+                            font-size: Tokens.text-xs;
+                            color: Tokens.text-muted;
+                        }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    VerticalLayout {
+                        alignment: center;
+                        AppButton {
+                            label: Tokens.dark-mode ? "Switch to Light" : "Switch to Dark";
+                            clicked => { Tokens.dark-mode = !Tokens.dark-mode; }
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    spacing: Tokens.space-2;
+                    Text {
+                        text: "Local Open-Source Engines";
+                        font-family: Tokens.font-display;
+                        font-size: Tokens.text-sm;
+                        font-weight: 700;
+                        color: Tokens.text-secondary;
+                    }
+                    ToolRow { name: "yt-dlp"; role: "Multi-fragment turbo video, reels & audio"; ready: root.ytdlp-ready; }
+                    ToolRow { name: "gallery-dl"; role: "Full-resolution albums & carousels"; ready: root.gallerydl-ready; }
+                    ToolRow { name: "ffmpeg"; role: "Instant lossless stream copy & faststart mux"; ready: root.ffmpeg-ready; }
+                }
+
+                Rectangle { vertical-stretch: 1; }
+            }
         }
     }
 
-    // Frameless Resize Handles (Right, Bottom, Bottom-Right Corner)
+    // Native OS Frameless Resize Handles — All 8 Directions (N, S, E, W, NW, NE, SW, SE)
+    // Slim top edge (4px) preserves full top-bar button click targets.
     if !root.is-maximized : Rectangle {
-        x: root.width - 6px;
-        y: Tokens.titlebar-height;
-        width: 6px;
-        height: root.height - Tokens.titlebar-height - 14px;
+        x: 14px;
+        y: 0px;
+        width: root.width - 28px;
+        height: 4px;
         background: transparent;
 
         TouchArea {
-            property <length> start-x;
-            mouse-cursor: ew-resize;
+            mouse-cursor: ns-resize;
             pointer-event(event) => {
-                if (event.kind == PointerEventKind.down) { self.start-x = self.mouse-x; }
-            }
-            moved => {
-                if (self.pressed) { root.resize-window-by(self.mouse-x - self.start-x, 0px); }
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    root.start-window-resize("n");
+                }
             }
         }
     }
 
     if !root.is-maximized : Rectangle {
         x: 0px;
-        y: root.height - 6px;
-        width: root.width - 14px;
-        height: 6px;
+        y: 14px;
+        width: 7px;
+        height: root.height - 28px;
         background: transparent;
 
         TouchArea {
-            property <length> start-y;
-            mouse-cursor: ns-resize;
+            mouse-cursor: ew-resize;
             pointer-event(event) => {
-                if (event.kind == PointerEventKind.down) { self.start-y = self.mouse-y; }
-            }
-            moved => {
-                if (self.pressed) { root.resize-window-by(0px, self.mouse-y - self.start-y); }
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    root.start-window-resize("w");
+                }
             }
         }
     }
 
     if !root.is-maximized : Rectangle {
-        x: root.width - 16px;
-        y: root.height - 16px;
-        width: 16px;
-        height: 16px;
+        x: root.width - 7px;
+        y: 14px;
+        width: 7px;
+        height: root.height - 28px;
         background: transparent;
 
         TouchArea {
-            property <length> start-x;
-            property <length> start-y;
-            mouse-cursor: nwse-resize;
+            mouse-cursor: ew-resize;
             pointer-event(event) => {
-                if (event.kind == PointerEventKind.down) {
-                    self.start-x = self.mouse-x;
-                    self.start-y = self.mouse-y;
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    root.start-window-resize("e");
                 }
             }
-            moved => {
-                if (self.pressed) {
-                    root.resize-window-by(self.mouse-x - self.start-x, self.mouse-y - self.start-y);
+        }
+    }
+
+    if !root.is-maximized : Rectangle {
+        x: 14px;
+        y: root.height - 7px;
+        width: root.width - 28px;
+        height: 7px;
+        background: transparent;
+
+        TouchArea {
+            mouse-cursor: ns-resize;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    root.start-window-resize("s");
+                }
+            }
+        }
+    }
+
+    if !root.is-maximized : Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 10px;
+        height: 10px;
+        background: transparent;
+
+        TouchArea {
+            mouse-cursor: nwse-resize;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    root.start-window-resize("nw");
+                }
+            }
+        }
+    }
+
+    if !root.is-maximized : Rectangle {
+        x: root.width - 10px;
+        y: 0px;
+        width: 10px;
+        height: 10px;
+        background: transparent;
+
+        TouchArea {
+            mouse-cursor: nesw-resize;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    root.start-window-resize("ne");
+                }
+            }
+        }
+    }
+
+    if !root.is-maximized : Rectangle {
+        x: 0px;
+        y: root.height - 14px;
+        width: 14px;
+        height: 14px;
+        background: transparent;
+
+        TouchArea {
+            mouse-cursor: nesw-resize;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    root.start-window-resize("sw");
+                }
+            }
+        }
+    }
+
+    if !root.is-maximized : Rectangle {
+        x: root.width - 14px;
+        y: root.height - 14px;
+        width: 14px;
+        height: 14px;
+        background: transparent;
+
+        // Subtle visual diagonal grip mark indicating resizable corner
+        Path {
+            width: 10px;
+            height: 10px;
+            x: 2px;
+            y: 2px;
+            viewbox-x: 0; viewbox-y: 0; viewbox-width: 10; viewbox-height: 10;
+            fill: transparent;
+            stroke: Tokens.text-muted;
+            stroke-width: 1.1px;
+            commands: "M 9 3 L 3 9 M 9 6.5 L 6.5 9";
+        }
+
+        TouchArea {
+            mouse-cursor: nwse-resize;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    root.start-window-resize("se");
                 }
             }
         }

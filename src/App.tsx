@@ -37,8 +37,19 @@ export default function App() {
   const [windowClosed, setWindowClosed] = useState(false);
   const [winPos, setWinPos] = useState({ x: 48, y: 36 });
   const [winSize, setWinSize] = useState({ width: 1120, height: 680 });
+  type DragMode =
+    | 'move'
+    | 'resize-n'
+    | 'resize-s'
+    | 'resize-e'
+    | 'resize-w'
+    | 'resize-nw'
+    | 'resize-ne'
+    | 'resize-sw'
+    | 'resize-se';
+
   const dragRef = useRef<{
-    mode: 'move' | 'resize-e' | 'resize-s' | 'resize-se';
+    mode: DragMode;
     startX: number;
     startY: number;
     originX: number;
@@ -61,14 +72,34 @@ export default function App() {
           y: Math.min(maxY, Math.max(0, d.originY + dy)),
         });
       } else {
-        const nextW =
-          d.mode === 'resize-e' || d.mode === 'resize-se'
-            ? Math.max(480, Math.min(window.innerWidth - 16, d.originW + dx))
-            : d.originW;
-        const nextH =
-          d.mode === 'resize-s' || d.mode === 'resize-se'
-            ? Math.max(380, Math.min(window.innerHeight - 16, d.originH + dy))
-            : d.originH;
+        const minW = 480;
+        const minH = 380;
+        const maxW = Math.max(minW, window.innerWidth - 16);
+        const maxH = Math.max(minH, window.innerHeight - 16);
+
+        let nextX = d.originX;
+        let nextY = d.originY;
+        let nextW = d.originW;
+        let nextH = d.originH;
+
+        if (d.mode.endsWith('e')) {
+          nextW = Math.max(minW, Math.min(maxW, d.originW + dx));
+        }
+        if (d.mode.endsWith('w')) {
+          const clampedW = Math.max(minW, Math.min(maxW, d.originW - dx));
+          nextX = Math.max(0, d.originX + (d.originW - clampedW));
+          nextW = clampedW;
+        }
+        if (d.mode === 'resize-s' || d.mode === 'resize-se' || d.mode === 'resize-sw') {
+          nextH = Math.max(minH, Math.min(maxH, d.originH + dy));
+        }
+        if (d.mode === 'resize-n' || d.mode === 'resize-ne' || d.mode === 'resize-nw') {
+          const clampedH = Math.max(minH, Math.min(maxH, d.originH - dy));
+          nextY = Math.max(0, d.originY + (d.originH - clampedH));
+          nextH = clampedH;
+        }
+
+        setWinPos({ x: nextX, y: nextY });
         setWinSize({ width: nextW, height: nextH });
       }
     };
@@ -83,12 +114,29 @@ export default function App() {
     };
   }, []);
 
-  const startWindowDrag = (
-    mode: 'move' | 'resize-e' | 'resize-s' | 'resize-se',
-    e: React.MouseEvent,
-  ) => {
-    if (windowMaximized) return;
+  const startWindowDrag = (mode: DragMode, e: React.MouseEvent) => {
     e.preventDefault();
+    if (windowMaximized) {
+      if (mode !== 'move') return;
+      const nextW = Math.min(winSize.width, Math.max(480, window.innerWidth - 64));
+      const nextH = Math.min(winSize.height, Math.max(380, window.innerHeight - 64));
+      const ratio = window.innerWidth > 0 ? e.clientX / window.innerWidth : 0.5;
+      const nextX = Math.max(0, Math.min(window.innerWidth - 180, e.clientX - nextW * ratio));
+      const nextY = Math.max(0, e.clientY - 21);
+      setWindowMaximized(false);
+      setWinSize({ width: nextW, height: nextH });
+      setWinPos({ x: nextX, y: nextY });
+      dragRef.current = {
+        mode: 'move',
+        startX: e.clientX,
+        startY: e.clientY,
+        originX: nextX,
+        originY: nextY,
+        originW: nextW,
+        originH: nextH,
+      };
+      return;
+    }
     dragRef.current = {
       mode,
       startX: e.clientX,
@@ -358,25 +406,54 @@ export default function App() {
           )}
         </main>
 
-        {/* Interactive Resize Handles when in Windowed (Restored) Mode */}
+        {/* Interactive 8-Direction Resize Handles when in Windowed (Restored) Mode */}
         {!windowMaximized && (
           <>
             <div
-              onMouseDown={(e) => startWindowDrag('resize-e', e)}
+              onMouseDown={(e) => startWindowDrag('resize-n', e)}
               aria-hidden="true"
-              className="absolute top-[var(--pb-topbar-height)] right-0 bottom-3 w-1.5 cursor-ew-resize hover:bg-[var(--pb-accent)]/40 transition-colors"
+              className="absolute left-3 right-3 top-0 h-1 cursor-ns-resize hover:bg-[var(--pb-accent)]/40 transition-colors z-30"
             />
             <div
               onMouseDown={(e) => startWindowDrag('resize-s', e)}
               aria-hidden="true"
-              className="absolute left-0 right-3 bottom-0 h-1.5 cursor-ns-resize hover:bg-[var(--pb-accent)]/40 transition-colors"
+              className="absolute left-3 right-3 bottom-0 h-1.5 cursor-ns-resize hover:bg-[var(--pb-accent)]/40 transition-colors z-30"
+            />
+            <div
+              onMouseDown={(e) => startWindowDrag('resize-w', e)}
+              aria-hidden="true"
+              className="absolute top-3 left-0 bottom-3 w-1.5 cursor-ew-resize hover:bg-[var(--pb-accent)]/40 transition-colors z-30"
+            />
+            <div
+              onMouseDown={(e) => startWindowDrag('resize-e', e)}
+              aria-hidden="true"
+              className="absolute top-3 right-0 bottom-3 w-1.5 cursor-ew-resize hover:bg-[var(--pb-accent)]/40 transition-colors z-30"
+            />
+            <div
+              onMouseDown={(e) => startWindowDrag('resize-nw', e)}
+              aria-label="Resize top-left corner"
+              className="absolute left-0 top-0 w-2.5 h-2.5 cursor-nwse-resize z-40"
+            />
+            <div
+              onMouseDown={(e) => startWindowDrag('resize-ne', e)}
+              aria-label="Resize top-right corner"
+              className="absolute right-0 top-0 w-2.5 h-2.5 cursor-nesw-resize z-40"
+            />
+            <div
+              onMouseDown={(e) => startWindowDrag('resize-sw', e)}
+              aria-label="Resize bottom-left corner"
+              className="absolute left-0 bottom-0 w-3.5 h-3.5 cursor-nesw-resize z-40"
             />
             <div
               onMouseDown={(e) => startWindowDrag('resize-se', e)}
-              aria-label="Resize window"
-              title="Drag to resize"
-              className="absolute right-0 bottom-0 w-3.5 h-3.5 cursor-nwse-resize"
-            />
+              aria-label="Resize bottom-right corner"
+              title="Drag any edge or corner to resize"
+              className="absolute right-0 bottom-0 w-3.5 h-3.5 cursor-nwse-resize z-40 flex items-end justify-end p-0.5 text-[var(--pb-text-muted)] opacity-60 hover:opacity-100"
+            >
+              <svg width="8" height="8" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+                <path d="M9 3L3 9M9 6.5L6.5 9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+              </svg>
+            </div>
           </>
         )}
       </div>

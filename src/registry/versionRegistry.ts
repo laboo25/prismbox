@@ -4,7 +4,7 @@
  * Version scheme: major-update.new-feature.fix-bug
  */
 export const APP_NAME = 'PrismBox';
-export const APP_VERSION = '0.7.0';
+export const APP_VERSION = '0.7.3';
 export const RELEASE_CHANNEL = 'Beta';
 export const MAIN_STACK = 'Rust + Slint + WebView2';
 

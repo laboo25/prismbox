@@ -5,11 +5,15 @@ export component ToolRow inherits Rectangle {
     in property <string> role;
     in property <bool> ready: false;
 
-    height: 52px;
+    height: 56px;
     border-radius: Tokens.radius-md;
     border-width: 1px;
-    border-color: Tokens.border-hairline;
+    border-color: row-touch.has-hover ? Tokens.border-strong : Tokens.border-hairline;
     background: Tokens.bg-surface;
+
+    animate border-color { duration: 120ms; easing: ease-out; }
+
+    row-touch := TouchArea {}
 
     HorizontalLayout {
         padding-left: Tokens.space-4;

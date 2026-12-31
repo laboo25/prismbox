@@ -11,10 +11,10 @@ export component AppButton inherits Rectangle {
     min-width: 84px;
     border-radius: Tokens.radius-sm;
     border-width: primary || danger ? 0px : 1px;
-    border-color: Tokens.border-hairline;
+    border-color: touch.has-hover ? Tokens.border-strong : Tokens.border-hairline;
     background: !enabled ? Tokens.bg-subtle
         : danger ? Tokens.status-danger
-        : primary ? (touch.pressed ? Tokens.accent-hover : Tokens.accent)
+        : primary ? (touch.pressed ? Tokens.accent-hover : touch.has-hover ? Tokens.accent-hover : Tokens.accent)
         : (touch.has-hover ? Tokens.bg-hover : Tokens.bg-surface);
 
     animate background { duration: 140ms; easing: ease-out; }

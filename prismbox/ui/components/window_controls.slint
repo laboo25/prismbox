@@ -1,38 +1,109 @@
 import { Tokens } from "../tokens.slint";
 
-component BarButton inherits Rectangle {
+// Crisp tab item using official Remix Icon SVG + dynamic theme colorization
+component SiteTab inherits Rectangle {
+    in property <image> icon;
     in property <string> label;
+    in property <color> icon-accent;
     in property <bool> active: false;
-    in property <bool> accent-active: false;
-    in property <length> min-btn-width: 30px;
     callback clicked();
 
-    height: 28px;
-    min-width: root.min-btn-width;
+    height: 30px;
     border-radius: Tokens.radius-sm;
-    border-width: root.active && !root.accent-active ? 1px : 0px;
+    border-width: root.active ? 1px : 0px;
     border-color: Tokens.border-hairline;
-    background: root.active && root.accent-active ? Tokens.accent
-        : root.active ? Tokens.bg-canvas
+    background: root.active ? Tokens.bg-canvas
         : touch.has-hover ? Tokens.bg-hover
         : transparent;
 
     animate background { duration: 120ms; easing: ease-out; }
 
     HorizontalLayout {
-        padding-left: 8px;
-        padding-right: 8px;
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 6px;
         alignment: center;
+
+        VerticalLayout {
+            alignment: center;
+            Image {
+                source: root.icon;
+                width: 14px;
+                height: 14px;
+                colorize: root.active || touch.has-hover ? root.icon-accent : Tokens.text-secondary;
+            }
+        }
 
         Text {
             text: root.label;
             font-family: Tokens.font-body;
             font-size: Tokens.text-xs;
             font-weight: root.active ? 600 : 500;
+            color: root.active ? Tokens.text-primary : Tokens.text-secondary;
+            vertical-alignment: center;
+        }
+    }
+
+    if root.active : Rectangle {
+        x: 10px;
+        y: parent.height - 2px;
+        width: parent.width - 20px;
+        height: 2px;
+        border-radius: 1px;
+        background: root.icon-accent;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Crisp compact action button using official Remix Icon SVGs
+component BarIconButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label: "";
+    in property <bool> active: false;
+    in property <bool> accent-active: false;
+    in property <length> icon-size: 16px;
+    callback clicked();
+
+    height: 30px;
+    min-width: root.label == "" ? 30px : 0px;
+    border-radius: Tokens.radius-sm;
+    background: root.active && root.accent-active ? Tokens.accent
+        : root.active ? Tokens.bg-subtle
+        : touch.has-hover ? Tokens.bg-hover
+        : transparent;
+
+    animate background { duration: 120ms; easing: ease-out; }
+
+    HorizontalLayout {
+        padding-left: root.label == "" ? 0px : 10px;
+        padding-right: root.label == "" ? 0px : 10px;
+        spacing: 6px;
+        alignment: center;
+
+        VerticalLayout {
+            alignment: center;
+            Image {
+                source: root.icon;
+                width: root.icon-size;
+                height: root.icon-size;
+                colorize: root.active && root.accent-active ? Tokens.accent-fg
+                    : root.active || touch.has-hover ? Tokens.text-primary
+                    : Tokens.text-secondary;
+            }
+        }
+
+        if root.label != "" : Text {
+            text: root.label;
+            font-family: Tokens.font-body;
+            font-size: Tokens.text-xs;
+            font-weight: root.active ? 600 : 500;
             color: root.active && root.accent-active ? Tokens.accent-fg
-                : root.active ? Tokens.text-primary
+                : root.active || touch.has-hover ? Tokens.text-primary
                 : Tokens.text-secondary;
-            horizontal-alignment: center;
             vertical-alignment: center;
         }
     }
@@ -43,27 +114,28 @@ component BarButton inherits Rectangle {
     }
 }
 
+// Native Windows 11-style caption button using official Remix Icon SVGs (flush right, full 42px height)
 component CaptionButton inherits Rectangle {
-    in property <string> glyph;
+    in property <image> icon;
     in property <bool> is-close: false;
+    in property <length> icon-size: 15px;
     callback clicked();
 
-    width: 42px;
+    width: 44px;
     height: Tokens.titlebar-height;
     background: !touch.has-hover ? transparent
-        : is-close ? Tokens.close-hover
+        : root.is-close ? Tokens.close-hover
         : Tokens.bg-hover;
 
-    animate background { duration: 120ms; easing: ease-out; }
+    animate background { duration: 110ms; easing: ease-out; }
 
-    Text {
-        text: root.glyph;
-        font-family: Tokens.font-body;
-        font-size: 13px;
-        font-weight: 500;
-        color: is-close && touch.has-hover ? Tokens.close-hover-fg : Tokens.text-primary;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+    Image {
+        source: root.icon;
+        width: root.icon-size;
+        height: root.icon-size;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        colorize: root.is-close && touch.has-hover ? Tokens.close-hover-fg : Tokens.text-primary;
     }
 
     touch := TouchArea {
@@ -72,11 +144,11 @@ component CaptionButton inherits Rectangle {
     }
 }
 
-// Single Unified 42px Top Bar:
-// App icon + Home | Site Tabs (IG, FB, X, +) | Draggable Spacer | Download, Settings, Theme | Window Controls
+// Single Unified 42px Top Bar (100% Remix Icons):
+// [Icon · Home | Instagram · Facebook · X · +] <--- draggable spacer ---> [Download · Settings · Theme | — □ ×]
 export component WindowControlBar inherits Rectangle {
     in property <string> title: "PrismBox";
-    in property <string> version: "v0.7.0";
+    in property <string> version: "v0.7.3";
     in property <int> active-route: 0; // 0=Home, 1=Browser, 2=Downloader, 3=Settings
     in property <string> active-tab: "instagram";
     in property <int> concurrent-fragments: 8;
@@ -91,146 +163,236 @@ export component WindowControlBar inherits Rectangle {
     callback toggle-maximize-clicked();
     callback close-clicked();
     callback toggle-theme-clicked();
-    callback drag-move(length, length);
+    callback start-drag();
 
     height: Tokens.titlebar-height;
     background: Tokens.bg-surface;
-    border-width: 1px;
-    border-color: Tokens.border-hairline;
 
+    // Full-bar background drag surface (behind all interactive buttons)
+    // Uses a 3px threshold so double-click maximize/restore still fires cleanly.
+    bg-drag := TouchArea {
+        width: parent.width;
+        height: parent.height;
+        property <length> press-x;
+        property <length> press-y;
+        property <bool> drag-fired: false;
+        mouse-cursor: root.maximized ? default : move;
+
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                self.press-x = self.mouse-x;
+                self.press-y = self.mouse-y;
+                self.drag-fired = false;
+            }
+            if (event.kind == PointerEventKind.up) {
+                self.drag-fired = false;
+            }
+        }
+
+        moved => {
+            if (self.pressed && !self.drag-fired) {
+                if (self.mouse-x - self.press-x > 3px || self.press-x - self.mouse-x > 3px
+                    || self.mouse-y - self.press-y > 3px || self.press-y - self.mouse-y > 3px) {
+                    self.drag-fired = true;
+                    root.start-drag();
+                }
+            }
+        }
+
+        double-clicked => {
+            root.toggle-maximize-clicked();
+        }
+    }
+
+    // IMPORTANT: Never set `alignment: start` here so the center spacer expands full width
+    // and pushes Download, Settings, Theme, and Window Controls flush to the right edge.
     HorizontalLayout {
-        padding-left: Tokens.space-2;
-        spacing: Tokens.space-1;
-        alignment: start;
+        padding-left: 8px;
+        padding-right: 0px;
+        spacing: 4px;
 
-        // App Icon + Home Trigger
-        Rectangle {
-            height: 28px;
-            width: 34px;
-            y: (Tokens.titlebar-height - 28px) / 2;
-            border-radius: Tokens.radius-sm;
-            background: root.active-route == 0 ? Tokens.bg-subtle
-                : home-touch.has-hover ? Tokens.bg-hover
-                : transparent;
+        // Left slot: App Icon + Home button
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 30px;
+                width: 56px;
+                border-radius: Tokens.radius-sm;
+                background: root.active-route == 0 ? Tokens.bg-subtle
+                    : home-touch.has-hover ? Tokens.bg-hover
+                    : transparent;
 
-            Image {
-                source: @image-url("../../assets/prismbox-icon.png");
-                width: 18px;
-                height: 18px;
-                x: (parent.width - self.width) / 2;
-                y: (parent.height - self.height) / 2;
-                image-fit: contain;
+                HorizontalLayout {
+                    padding-left: 6px;
+                    padding-right: 6px;
+                    spacing: 6px;
+                    alignment: center;
+
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../../assets/prismbox-icon.png");
+                            width: 19px;
+                            height: 19px;
+                            image-fit: contain;
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../../assets/icons/home.svg");
+                            width: 15px;
+                            height: 15px;
+                            colorize: root.active-route == 0 || home-touch.has-hover ? Tokens.text-primary : Tokens.text-secondary;
+                        }
+                    }
+                }
+
+                home-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.select-home(); }
+                }
             }
+        }
 
-            home-touch := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { root.select-home(); }
+        // Hairline Divider
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 1px;
+                height: 16px;
+                background: Tokens.border-hairline;
             }
         }
 
-        // Subtle Divider
-        Rectangle {
-            width: 1px;
-            height: 16px;
-            y: (Tokens.titlebar-height - 16px) / 2;
-            background: Tokens.border-hairline;
+        // Site / Sandbox Tabs with Remix Icons
+        VerticalLayout {
+            alignment: center;
+            SiteTab {
+                icon: @image-url("../../assets/icons/instagram.svg");
+                icon-accent: #E1306C;
+                label: "Instagram";
+                active: root.active-route == 1 && root.active-tab == "instagram";
+                clicked => { root.select-tab("instagram"); }
+            }
         }
 
-        // Site / Sandbox Tabs (directly inside the single top bar)
-        BarButton {
-            y: (Tokens.titlebar-height - 28px) / 2;
-            label: "IG";
-            active: root.active-route == 1 && root.active-tab == "instagram";
-            clicked => { root.select-tab("instagram"); }
-        }
-        BarButton {
-            y: (Tokens.titlebar-height - 28px) / 2;
-            label: "FB";
-            active: root.active-route == 1 && root.active-tab == "facebook";
-            clicked => { root.select-tab("facebook"); }
-        }
-        BarButton {
-            y: (Tokens.titlebar-height - 28px) / 2;
-            label: "X";
-            active: root.active-route == 1 && root.active-tab == "x";
-            clicked => { root.select-tab("x"); }
-        }
-        BarButton {
-            y: (Tokens.titlebar-height - 28px) / 2;
-            label: "+";
-            min-btn-width: 28px;
-            clicked => { root.add-session(); }
+        VerticalLayout {
+            alignment: center;
+            SiteTab {
+                icon: @image-url("../../assets/icons/facebook.svg");
+                icon-accent: #1877F2;
+                label: "Facebook";
+                active: root.active-route == 1 && root.active-tab == "facebook";
+                clicked => { root.select-tab("facebook"); }
+            }
         }
 
-        // Draggable Spacer — drag to move window, double-click to maximize/restore
+        VerticalLayout {
+            alignment: center;
+            SiteTab {
+                icon: @image-url("../../assets/icons/x.svg");
+                icon-accent: Tokens.text-primary;
+                label: "X";
+                active: root.active-route == 1 && root.active-tab == "x";
+                clicked => { root.select-tab("x"); }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            BarIconButton {
+                icon: @image-url("../../assets/icons/add.svg");
+                icon-size: 16px;
+                clicked => { root.add-session(); }
+            }
+        }
+
+        // Flexible Spacer (pushes right controls flush to right edge; dragging handled by bg-drag)
         Rectangle {
             horizontal-stretch: 1;
-            drag-area := TouchArea {
-                property <length> start-x;
-                property <length> start-y;
-                mouse-cursor: root.maximized ? default : move;
+            min-width: 24px;
+            background: transparent;
+        }
 
-                pointer-event(event) => {
-                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
-                        self.start-x = self.mouse-x;
-                        self.start-y = self.mouse-y;
-                    }
-                }
-
-                moved => {
-                    if (self.pressed && !root.maximized) {
-                        root.drag-move(self.mouse-x - self.start-x, self.mouse-y - self.start-y);
-                    }
-                }
-
-                double-clicked => {
-                    root.toggle-maximize-clicked();
-                }
+        // Right Action Group: Download, Settings, Theme toggle
+        VerticalLayout {
+            alignment: center;
+            BarIconButton {
+                icon: @image-url("../../assets/icons/download.svg");
+                icon-size: 15px;
+                label: "Download";
+                active: root.active-route == 2;
+                accent-active: true;
+                clicked => { root.open-downloader(); }
             }
         }
 
-        // Right Action Controls: Download, Settings, Theme
-        BarButton {
-            y: (Tokens.titlebar-height - 28px) / 2;
-            label: "DL";
-            active: root.active-route == 2;
-            accent-active: true;
-            clicked => { root.open-downloader(); }
-        }
-        BarButton {
-            y: (Tokens.titlebar-height - 28px) / 2;
-            label: "Settings";
-            active: root.active-route == 3;
-            clicked => { root.open-settings(); }
-        }
-        BarButton {
-            y: (Tokens.titlebar-height - 28px) / 2;
-            label: Tokens.dark-mode ? "Light" : "Dark";
-            clicked => { root.toggle-theme-clicked(); }
+        VerticalLayout {
+            alignment: center;
+            BarIconButton {
+                icon: @image-url("../../assets/icons/settings.svg");
+                icon-size: 16px;
+                active: root.active-route == 3;
+                clicked => { root.open-settings(); }
+            }
         }
 
-        // Subtle Divider before Window Caption Controls
-        Rectangle {
-            width: 1px;
-            height: 16px;
-            y: (Tokens.titlebar-height - 16px) / 2;
-            background: Tokens.border-hairline;
+        VerticalLayout {
+            alignment: center;
+            BarIconButton {
+                icon: Tokens.dark-mode
+                    ? @image-url("../../assets/icons/sun.svg")
+                    : @image-url("../../assets/icons/moon.svg");
+                icon-size: 16px;
+                clicked => { root.toggle-theme-clicked(); }
+            }
         }
 
-        CaptionButton {
-            glyph: "—";
-            clicked => { root.minimize-clicked(); }
+        // Hairline Divider before Windows Caption Controls
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 1px;
+                height: 16px;
+                background: Tokens.border-hairline;
+            }
         }
 
-        CaptionButton {
-            glyph: root.maximized ? "❐" : "□";
-            clicked => { root.toggle-maximize-clicked(); }
-        }
+        // Flush-Right Window Caption Controls (Remix Icons)
+        HorizontalLayout {
+            spacing: 0px;
 
-        CaptionButton {
-            glyph: "×";
-            is-close: true;
-            clicked => { root.close-clicked(); }
+            CaptionButton {
+                icon: @image-url("../../assets/icons/minimize.svg");
+                icon-size: 15px;
+                clicked => { root.minimize-clicked(); }
+            }
+
+            CaptionButton {
+                icon: root.maximized
+                    ? @image-url("../../assets/icons/restore.svg")
+                    : @image-url("../../assets/icons/maximize.svg");
+                icon-size: 13px;
+                clicked => { root.toggle-maximize-clicked(); }
+            }
+
+            CaptionButton {
+                icon: @image-url("../../assets/icons/close.svg");
+                icon-size: 16px;
+                is-close: true;
+                clicked => { root.close-clicked(); }
+            }
         }
+    }
+
+    // Single bottom hairline border (seamless flush top/left/right)
+    Rectangle {
+        x: 0px;
+        y: parent.height - 1px;
+        width: parent.width;
+        height: 1px;
+        background: Tokens.border-hairline;
     }
 }

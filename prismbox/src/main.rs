@@ -5,6 +5,7 @@ mod modules;
 mod registry;
 
 use anyhow::Result;
+use slint::winit_030::{winit, WinitWindowAccessor};
 use slint::{ComponentHandle, SharedString};
 use std::sync::{Arc, Mutex};
 
@@ -19,6 +20,11 @@ slint::include_modules!();
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    // Ensure winit backend is active so native OS drag_window / drag_resize_window work smoothly.
+    let _ = slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .select();
+
     let config = Arc::new(Mutex::new(AppConfig::load()?));
     let store = Arc::new(Mutex::new(SessionStore::load()?));
 
@@ -71,36 +77,44 @@ async fn main() -> Result<()> {
         });
     }
 
+    // Native OS frameless window dragging (smooth 144Hz, Aero Snap, multi-monitor DPI safe)
     {
         let weak = window.as_weak();
-        window.on_move_window_by(move |dx, dy| {
+        window.on_start_window_drag(move || {
             if let Some(ui) = weak.upgrade() {
                 if ui.window().is_maximized() {
-                    return;
+                    ui.window().set_maximized(false);
+                    ui.set_is_maximized(false);
                 }
-                let scale = ui.window().scale_factor();
-                let pos = ui.window().position();
-                let next_x = pos.x + (dx * scale).round() as i32;
-                let next_y = pos.y + (dy * scale).round() as i32;
-                ui.window().set_position(slint::PhysicalPosition::new(next_x, next_y));
+                ui.window().with_winit_window(|win: &winit::window::Window| {
+                    let _ = win.drag_window();
+                });
             }
         });
     }
 
+    // Native OS frameless edge & corner resizing
     {
         let weak = window.as_weak();
-        window.on_resize_window_by(move |dw, dh| {
+        window.on_start_window_resize(move |dir_slug| {
             if let Some(ui) = weak.upgrade() {
                 if ui.window().is_maximized() {
                     return;
                 }
-                let scale = ui.window().scale_factor();
-                let size = ui.window().size();
-                let min_w = (720.0 * scale) as u32;
-                let min_h = (520.0 * scale) as u32;
-                let next_w = (size.width as i32 + (dw * scale).round() as i32).max(min_w as i32) as u32;
-                let next_h = (size.height as i32 + (dh * scale).round() as i32).max(min_h as i32) as u32;
-                ui.window().set_size(slint::PhysicalSize::new(next_w, next_h));
+                let dir = match dir_slug.as_str() {
+                    "w" => winit::window::ResizeDirection::West,
+                    "e" => winit::window::ResizeDirection::East,
+                    "s" => winit::window::ResizeDirection::South,
+                    "sw" => winit::window::ResizeDirection::SouthWest,
+                    "se" => winit::window::ResizeDirection::SouthEast,
+                    "n" => winit::window::ResizeDirection::North,
+                    "nw" => winit::window::ResizeDirection::NorthWest,
+                    "ne" => winit::window::ResizeDirection::NorthEast,
+                    _ => return,
+                };
+                ui.window().with_winit_window(|win: &winit::window::Window| {
+                    let _ = win.drag_resize_window(dir);
+                });
             }
         });
     }

@@ -79,7 +79,7 @@ export function HomeHubView({
       {/* Compact Quick Grab Bar directly on Home */}
       <form
         onSubmit={handleQuickSubmit}
-        className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 p-3 rounded-[var(--pb-radius-lg)] border border-[var(--pb-border-hairline)] bg-[var(--pb-bg-surface)]"
+        className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 p-2.5 rounded-[var(--pb-radius-lg)] border border-[var(--pb-border-hairline)] bg-[var(--pb-bg-surface)] transition-colors focus-within:border-[var(--pb-border-strong)]"
       >
         <input
           type="text"
@@ -154,7 +154,7 @@ export function HomeHubView({
           return (
             <article
               key={s.id}
-              className="flex flex-col rounded-[var(--pb-radius-lg)] border border-[var(--pb-border-hairline)] bg-[var(--pb-bg-surface)] p-4 gap-4"
+              className="flex flex-col rounded-[var(--pb-radius-lg)] border border-[var(--pb-border-hairline)] hover:border-[var(--pb-border-strong)] bg-[var(--pb-bg-surface)] p-4 gap-4 transition-colors"
             >
               {/* Card Header */}
               <div className="flex items-start justify-between gap-3">
